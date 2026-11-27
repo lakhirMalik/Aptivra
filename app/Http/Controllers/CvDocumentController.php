@@ -15,11 +15,23 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+// CvDocumentController handles Candidate CV uploads, safety quarantine, and 24h retention.
+// Viva explanation:
+// - Employer accounts are blocked from accessing or uploading candidate CVs (403 Forbidden).
+// - Files are validated for PDF/DOCX format and maximum 5MB size.
+// - Files are inspected for macro viruses or corrupt headers before acceptance.
+// - Document is initially quarantined and scheduled for background safety scan.
+// - An automatic 24-hour expiration timestamp is set for privacy.
 class CvDocumentController extends Controller
 {
+    // Render the CV upload page for candidates
     public function page(Request $request): Response
     {
-        abort_if($request->user()->isEmployer() && ! $request->user()->is_admin, 403, 'Candidate CV upload is not available for employer accounts.');
+        abort_if(
+            $request->user()->isEmployer() && ! $request->user()->is_admin,
+            403,
+            'Candidate CV upload is not available for employer accounts.'
+        );
 
         $document = CvDocument::query()
             ->where('user_id', $request->user()->id)
@@ -32,23 +44,31 @@ class CvDocumentController extends Controller
         ]);
     }
 
+    // Upload and store a new CV file
     public function store(Request $request): JsonResponse
     {
-        abort_if($request->user()->isEmployer() && ! $request->user()->is_admin, 403, 'Candidate CV upload is not available for employer accounts.');
+        // Block employers from uploading candidate CVs
+        abort_if(
+            $request->user()->isEmployer() && ! $request->user()->is_admin,
+            403,
+            'Candidate CV upload is not available for employer accounts.'
+        );
 
+        // Validate file extension (only PDF or DOCX) and max size 5MB (5120 KB)
         $request->validate(['file' => 'required|file|extensions:pdf,docx|max:5120']);
 
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422);
 
+        // Inspect file for macros or corruption
         $problem = DocumentInspector::problem($file);
-
         if ($problem !== null) {
             throw ValidationException::withMessages(['file' => [$problem]]);
         }
 
         $userId = $request->user()->id;
 
+        // Save file securely to quarantine directory with a unique UUID filename
         $path = Storage::disk('local')->putFileAs(
             'cv/quarantine',
             $file,
@@ -56,6 +76,7 @@ class CvDocumentController extends Controller
         );
         abort_if($path === false, 500, 'The file could not be stored.');
 
+        // Delete any existing older CVs for this candidate
         CvDocument::query()
             ->where('user_id', $userId)
             ->get()
@@ -65,6 +86,7 @@ class CvDocumentController extends Controller
                 $old->delete();
             });
 
+        // Create new CV database record with 24-hour expiration
         $document = CvDocument::create([
             'user_id' => $userId,
             'original_name' => $file->getClientOriginalName(),
@@ -76,16 +98,19 @@ class CvDocumentController extends Controller
             'expires_at' => now()->addHours(24),
         ]);
 
+        // Audit the upload event
         Audit::record('cv.uploaded', $userId, $document, [
             'size' => $document->size,
             'extension' => strtolower($file->getClientOriginalExtension()),
         ]);
 
+        // Dispatch background job to scan the document
         ScanCvDocument::dispatch($document->id);
 
         return response()->json($this->payload($document), 201);
     }
 
+    // Retrieve status of an uploaded CV
     public function show(Request $request, CvDocument $cvDocument): JsonResponse
     {
         abort_unless($cvDocument->user_id === $request->user()->id && ! $cvDocument->isExpired(), 404);
@@ -93,7 +118,8 @@ class CvDocumentController extends Controller
         return response()->json($this->payload($cvDocument));
     }
 
-    public function destroy(Request $request, CvDocument $cvDocument): JsonResponse
+    // Delete an uploaded CV
+    public function destroy(Request $request, CvDocument $cvDocument): \Illuminate\Http\Response
     {
         abort_unless($cvDocument->user_id === $request->user()->id, 404);
 
@@ -101,10 +127,12 @@ class CvDocumentController extends Controller
         Audit::record('cv.deleted', $request->user()->id, $cvDocument);
         $cvDocument->delete();
 
-        return response()->json(null, 204);
+        return response()->noContent();
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     */
     private function payload(CvDocument $document): array
     {
         return [
@@ -112,7 +140,7 @@ class CvDocumentController extends Controller
             'original_name' => $document->original_name,
             'status' => $document->status,
             'failure_reason' => $document->failure_reason,
-            'expires_at' => $document->expires_at,
+            'expires_at' => $document->expires_at->toIso8601String(),
         ];
     }
 }

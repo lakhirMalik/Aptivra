@@ -4,27 +4,16 @@ import {
     Briefcase,
     Building2,
     CheckCircle2,
-    Clock,
-    Code2,
-    Database,
-    FileCheck,
-    Globe,
-    Shield,
-    User as UserIcon,
+    User,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { dashboard, login, register } from '@/routes';
 
+// Landing Page (Welcome)
+// Designed simply for viva demonstration: 2-3 colors (white, slate gray, blue),
+// clear layout, and distinct pathways for Candidates and Employers.
 export default function Welcome() {
+    // Read authenticated user state from Inertia props
     const { auth } = usePage<{
         auth: {
             user?: {
@@ -35,47 +24,56 @@ export default function Welcome() {
         };
     }>().props;
 
+    const isEmployer = Boolean(
+        auth.user?.is_employer || auth.user?.account_type === 'employer',
+    );
+
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
-            <Head title="Aptivra - Career Development & Evidence-Based Recruitment" />
+        <div className="flex min-h-screen flex-col bg-gray-50 font-sans text-gray-900">
+            <Head title="Aptivra - Career Development & Recruitment" />
 
             {/* Navigation Header */}
-            <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
-                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-                    <Link href="/" className="flex items-center gap-2.5">
+            <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur-xs">
+                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+                    {/* App Logo */}
+                    <Link href="/" className="flex items-center gap-2">
                         <AppLogo />
                     </Link>
 
+                    {/* Navigation Links */}
                     <nav className="flex items-center gap-3">
-                        <Button asChild variant="ghost" size="sm">
-                            <Link href="/jobs">
-                                <Briefcase
-                                    className="mr-1.5 size-4"
-                                    aria-hidden="true"
-                                />
-                                Browse Jobs
-                            </Link>
-                        </Button>
+                        <Link
+                            href="/jobs"
+                            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                        >
+                            <Briefcase className="size-4 text-gray-500" />
+                            Browse Jobs
+                        </Link>
 
+                        {/* If user is logged in, show Dashboard button; otherwise show Login / Register */}
                         {auth.user ? (
-                            <Button asChild size="sm">
-                                <Link href={dashboard()}>
-                                    Go to Dashboard
-                                    <ArrowRight
-                                        className="ml-1.5 size-4"
-                                        aria-hidden="true"
-                                    />
-                                </Link>
-                            </Button>
+                            <Link
+                                href={dashboard()}
+                                className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                            >
+                                Go to {isEmployer ? 'Workspace' : 'Dashboard'}
+                                <ArrowRight className="size-4" />
+                            </Link>
                         ) : (
-                            <>
-                                <Button asChild variant="outline" size="sm">
-                                    <Link href={login()}>Log in</Link>
-                                </Button>
-                                <Button asChild size="sm">
-                                    <Link href={register()}>Register</Link>
-                                </Button>
-                            </>
+                            <div className="flex items-center gap-2">
+                                <Link
+                                    href={login()}
+                                    className="rounded-md border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                    Log in
+                                </Link>
+                                <Link
+                                    href={register()}
+                                    className="rounded-md bg-blue-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                                >
+                                    Register
+                                </Link>
+                            </div>
                         )}
                     </nav>
                 </div>
@@ -83,355 +81,199 @@ export default function Welcome() {
 
             {/* Hero Section */}
             <main className="flex-1">
-                <section className="relative overflow-hidden py-16 sm:py-24">
-                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                        <div className="mx-auto max-w-3xl text-center">
-                            {/* <Badge variant="secondary" className="mb-4 px-3 py-1 text-xs font-semibold">
-                                Final Year Project &bull; SZABIST University
-                            </Badge> */}
-                            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-                                Career Development &amp; Evidence-Based
-                                Recruitment
-                            </h1>
-                            <p className="mt-6 text-lg leading-8 text-muted-foreground">
-                                Connect source-linked CV evidence,
-                                employer-defined criteria, and objective
-                                evaluation. Keeping candidate claims, test
-                                assessments, and hiring decisions distinct,
-                                private, and human-controlled.
+                <section className="border-b border-gray-200 bg-white py-16 sm:py-20">
+                    <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
+                        <span className="inline-block rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                            BSCS Final Year Project &bull; SZABIST
+                        </span>
+
+                        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
+                            Career Development &amp; Evidence-Based Recruitment
+                        </h1>
+
+                        <p className="mx-auto mt-4 max-w-2xl text-base text-gray-600 sm:text-lg">
+                            A transparent platform connecting candidates and
+                            employers through objective criteria, safe private
+                            CV parsing, and career preparation.
+                        </p>
+
+                        {/* Main Call to Action buttons */}
+                        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                            <Link
+                                href="/jobs"
+                                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                            >
+                                <Briefcase className="size-4" />
+                                Browse Open Jobs
+                            </Link>
+                            {!auth.user && (
+                                <Link
+                                    href={register()}
+                                    className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                >
+                                    Create Free Account
+                                </Link>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                {/* Two Distinct User Portals: Candidate vs Employer */}
+                <section className="py-12 sm:py-16">
+                    <div className="mx-auto max-w-5xl px-4 sm:px-6">
+                        <div className="mb-10 text-center">
+                            <h2 className="text-2xl font-bold text-gray-900">
+                                Choose Your Role
+                            </h2>
+                            <p className="mt-1 text-sm text-gray-600">
+                                Aptivra provides separate, dedicated features
+                                for candidates and employers.
                             </p>
                         </div>
 
-                        {/* Distinct Portals: Candidate vs Employer */}
-                        <div className="mt-14 grid gap-8 md:grid-cols-2">
-                            {/* Candidate Portal Card */}
-                            <Card className="relative flex flex-col justify-between border-2 border-primary/20 shadow-sm transition-all hover:border-primary/40 hover:shadow-md">
+                        <div className="grid gap-6 md:grid-cols-2">
+                            {/* Candidate Portal Box */}
+                            <div className="flex flex-col justify-between rounded-lg border border-gray-200 bg-white p-6 shadow-xs transition-colors hover:border-blue-400">
                                 <div>
-                                    <CardHeader className="pb-4">
-                                        <div className="mb-2 flex items-center justify-between">
-                                            <div className="rounded-xl bg-primary/10 p-3 text-primary">
-                                                <UserIcon
-                                                    className="size-6"
-                                                    aria-hidden="true"
-                                                />
-                                            </div>
-                                            <Badge
-                                                variant="outline"
-                                                className="text-xs font-medium"
-                                            >
+                                    <div className="mb-4 flex items-center gap-3">
+                                        <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">
+                                            <User className="size-6" />
+                                        </div>
+                                        <div>
+                                            <span className="text-xs font-semibold tracking-wider text-blue-600 uppercase">
                                                 For Job Seekers
-                                            </Badge>
-                                        </div>
-                                        <CardTitle className="text-2xl">
-                                            Candidate Workspace
-                                        </CardTitle>
-                                        <CardDescription className="text-base">
-                                            Prepare your CV, verify requirement
-                                            coverage, and explore open roles
-                                            without unwanted profile exposure.
-                                        </CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="space-y-3 pt-0">
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Private safety scan with
-                                                automatic 24-hour document
-                                                destruction.
                                             </span>
+                                            <h3 className="text-xl font-bold text-gray-900">
+                                                Candidate Workspace
+                                            </h3>
                                         </div>
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Preparation against 3 curated
-                                                tracks: Frontend, Backend, Data
-                                                Analysis.
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Browse open vacancies with
-                                                explicit required &amp;
-                                                preferred criteria.
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Zero automated AI rejection:
-                                                your claims are preserved
-                                                accurately.
-                                            </span>
-                                        </div>
-                                    </CardContent>
-                                </div>
-                                <div className="border-t p-6">
-                                    <div className="flex flex-col gap-3 sm:flex-row">
-                                        <Button asChild className="flex-1">
-                                            <Link href="/register?type=candidate">
-                                                Register as Candidate
-                                                <ArrowRight
-                                                    className="ml-1.5 size-4"
-                                                    aria-hidden="true"
-                                                />
-                                            </Link>
-                                        </Button>
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="flex-1"
-                                        >
-                                            <Link href="/jobs">
-                                                <Briefcase
-                                                    className="mr-1.5 size-4"
-                                                    aria-hidden="true"
-                                                />
-                                                Browse Jobs
-                                            </Link>
-                                        </Button>
                                     </div>
-                                </div>
-                            </Card>
 
-                            {/* Employer Portal Card */}
-                            <Card className="relative flex flex-col justify-between border-2 border-primary/20 shadow-sm transition-all hover:border-primary/40 hover:shadow-md">
+                                    <p className="mb-4 text-sm text-gray-600">
+                                        Upload your CV safely, study role
+                                        criteria, practice technical MCQs, and
+                                        apply for open positions.
+                                    </p>
+
+                                    <ul className="space-y-2.5 text-sm text-gray-700">
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
+                                            <span>
+                                                Private CV safety scan with
+                                                24-hour retention
+                                            </span>
+                                        </li>
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
+                                            <span>
+                                                Career Prep: Frontend, Backend,
+                                                &amp; Data Analysis
+                                            </span>
+                                        </li>
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
+                                            <span>
+                                                Practice technical quiz
+                                                questions with instant feedback
+                                            </span>
+                                        </li>
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
+                                            <span>
+                                                Apply to verified vacancies with
+                                                transparent criteria
+                                            </span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <div className="mt-6 border-t border-gray-100 pt-4">
+                                    <Link
+                                        href={
+                                            auth.user
+                                                ? isEmployer
+                                                    ? '/workspace'
+                                                    : '/dashboard'
+                                                : '/register?type=candidate'
+                                        }
+                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                                    >
+                                        {auth.user
+                                            ? 'Enter Candidate Dashboard'
+                                            : 'Join as Candidate'}
+                                        <ArrowRight className="size-4" />
+                                    </Link>
+                                </div>
+                            </div>
+
+                            {/* Employer Portal Box */}
+                            <div className="flex flex-col justify-between rounded-lg border border-gray-200 bg-white p-6 shadow-xs transition-colors hover:border-gray-400">
                                 <div>
-                                    <CardHeader className="pb-4">
-                                        <div className="mb-2 flex items-center justify-between">
-                                            <div className="rounded-xl bg-primary/10 p-3 text-primary">
-                                                <Building2
-                                                    className="size-6"
-                                                    aria-hidden="true"
-                                                />
-                                            </div>
-                                            <Badge
-                                                variant="outline"
-                                                className="text-xs font-medium"
-                                            >
-                                                For Hiring Teams
-                                            </Badge>
-                                        </div>
-                                        <CardTitle className="text-2xl">
-                                            Employer Workspace
-                                        </CardTitle>
-                                        <CardDescription className="text-base">
-                                            Publish versioned vacancies and
-                                            review source-linked applicant
-                                            evidence under strict organizational
-                                            isolation.
-                                        </CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="space-y-3 pt-0">
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Versioned vacancy builder with
-                                                required and preferred criteria.
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Role-based organization
-                                                memberships (owner, recruiter,
-                                                reviewer).
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Administrative verification and
-                                                multi-tenant boundary
-                                                enforcement.
-                                            </span>
-                                        </div>
-                                        <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                                            <CheckCircle2
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                Append-only immutable audit
-                                                trail of publishing and review
-                                                events.
-                                            </span>
-                                        </div>
-                                    </CardContent>
-                                </div>
-                                <div className="border-t p-6">
-                                    <div className="flex flex-col gap-3 sm:flex-row">
-                                        <Button asChild className="flex-1">
-                                            <Link href="/register?type=employer">
-                                                Register as Employer
-                                                <ArrowRight
-                                                    className="ml-1.5 size-4"
-                                                    aria-hidden="true"
-                                                />
-                                            </Link>
-                                        </Button>
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="flex-1"
-                                        >
-                                            <Link href={login()}>
-                                                <Building2
-                                                    className="mr-1.5 size-4"
-                                                    aria-hidden="true"
-                                                />
-                                                Employer Login
-                                            </Link>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </Card>
-                        </div>
-
-                        {/* Supported Job Tracks */}
-                        <div className="mt-20">
-                            <div className="text-center">
-                                <h2 className="text-2xl font-bold tracking-tight">
-                                    Evaluated Job Families
-                                </h2>
-                                <p className="mt-2 text-sm text-muted-foreground">
-                                    Aptivra focuses on verified early-career
-                                    competence criteria across three distinct
-                                    disciplines.
-                                </p>
-                            </div>
-
-                            <div className="mt-8 grid gap-6 sm:grid-cols-3">
-                                <Card className="p-5">
-                                    <div className="flex items-center gap-3">
-                                        <div className="rounded-lg bg-blue-500/10 p-2.5 text-blue-500">
-                                            <Globe
-                                                className="size-5"
-                                                aria-hidden="true"
-                                            />
+                                    <div className="mb-4 flex items-center gap-3">
+                                        <div className="rounded-lg bg-gray-100 p-2.5 text-gray-700">
+                                            <Building2 className="size-6" />
                                         </div>
                                         <div>
-                                            <h3 className="font-semibold">
-                                                Frontend Development
+                                            <span className="text-xs font-semibold tracking-wider text-gray-500 uppercase">
+                                                For Recruiters &amp; Companies
+                                            </span>
+                                            <h3 className="text-xl font-bold text-gray-900">
+                                                Employer Workspace
                                             </h3>
-                                            <p className="text-xs text-muted-foreground">
-                                                React, TypeScript, UI
-                                                Components, State
-                                            </p>
                                         </div>
                                     </div>
-                                </Card>
 
-                                <Card className="p-5">
-                                    <div className="flex items-center gap-3">
-                                        <div className="rounded-lg bg-green-500/10 p-2.5 text-green-500">
-                                            <Code2
-                                                className="size-5"
-                                                aria-hidden="true"
-                                            />
-                                        </div>
-                                        <div>
-                                            <h3 className="font-semibold">
-                                                Backend Development
-                                            </h3>
-                                            <p className="text-xs text-muted-foreground">
-                                                APIs, Databases, Authentication,
-                                                Queues
-                                            </p>
-                                        </div>
-                                    </div>
-                                </Card>
-
-                                <Card className="p-5">
-                                    <div className="flex items-center gap-3">
-                                        <div className="rounded-lg bg-purple-500/10 p-2.5 text-purple-500">
-                                            <Database
-                                                className="size-5"
-                                                aria-hidden="true"
-                                            />
-                                        </div>
-                                        <div>
-                                            <h3 className="font-semibold">
-                                                Data Analysis
-                                            </h3>
-                                            <p className="text-xs text-muted-foreground">
-                                                Python, SQL, Cleaning,
-                                                Visualization
-                                            </p>
-                                        </div>
-                                    </div>
-                                </Card>
-                            </div>
-                        </div>
-
-                        {/* Trust & Architectural Guarantees */}
-                        <div className="mt-16 rounded-2xl border bg-muted/30 p-8 sm:p-10">
-                            <div className="grid gap-8 sm:grid-cols-3">
-                                <div className="space-y-2">
-                                    <div className="flex items-center gap-2 font-semibold text-primary">
-                                        <Shield
-                                            className="size-5"
-                                            aria-hidden="true"
-                                        />
-                                        <span>Controlled Document Intake</span>
-                                    </div>
-                                    <p className="text-xs leading-relaxed text-muted-foreground">
-                                        Strict PDF magic byte validation, VBA
-                                        macro rejection, ClamAV anti-malware
-                                        queue, and quarantined local storage.
+                                    <p className="mb-4 text-sm text-gray-600">
+                                        Register your company, post structured
+                                        job vacancies, and manage applicant
+                                        criteria.
                                     </p>
+
+                                    <ul className="space-y-2.5 text-sm text-gray-700">
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
+                                            <span>
+                                                Company organization profile
+                                                &amp; admin approval
+                                            </span>
+                                        </li>
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
+                                            <span>
+                                                Publish versioned job vacancies
+                                            </span>
+                                        </li>
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
+                                            <span>
+                                                Define explicit required &amp;
+                                                preferred skills
+                                            </span>
+                                        </li>
+                                        <li className="flex items-center gap-2">
+                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
+                                            <span>
+                                                Human-in-the-loop review without
+                                                black-box AI bias
+                                            </span>
+                                        </li>
+                                    </ul>
                                 </div>
 
-                                <div className="space-y-2">
-                                    <div className="flex items-center gap-2 font-semibold text-primary">
-                                        <Clock
-                                            className="size-5"
-                                            aria-hidden="true"
-                                        />
-                                        <span>24-Hour Expiration</span>
-                                    </div>
-                                    <p className="text-xs leading-relaxed text-muted-foreground">
-                                        Unsubmitted preparation CVs are
-                                        permanently deleted after 24 hours. No
-                                        permanent retention without active
-                                        applications.
-                                    </p>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <div className="flex items-center gap-2 font-semibold text-primary">
-                                        <FileCheck
-                                            className="size-5"
-                                            aria-hidden="true"
-                                        />
-                                        <span>Evidence, Not Black-Boxes</span>
-                                    </div>
-                                    <p className="text-xs leading-relaxed text-muted-foreground">
-                                        Candidate claims, test results, and
-                                        reviewer notes remain distinct. Zero
-                                        AI-driven automated hiring or rejection.
-                                    </p>
+                                <div className="mt-6 border-t border-gray-100 pt-4">
+                                    <Link
+                                        href={
+                                            auth.user
+                                                ? '/workspace'
+                                                : '/register?type=employer'
+                                        }
+                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                    >
+                                        {auth.user
+                                            ? 'Enter Employer Workspace'
+                                            : 'Register as Employer'}
+                                        <ArrowRight className="size-4" />
+                                    </Link>
                                 </div>
                             </div>
                         </div>
@@ -439,16 +281,16 @@ export default function Welcome() {
                 </section>
             </main>
 
-            {/* Footer */}
-            <footer className="border-t py-8 text-center text-xs text-muted-foreground">
-                <div className="mx-auto max-w-7xl space-y-2 px-4 sm:px-6 lg:px-8">
-                    {/* <p>
-                        <strong>Aptivra</strong> &bull; Final Year Project &bull; SZABIST University Karachi Campus
-                    </p>
-                    <p>
-                        Project Team: <strong>Vishesh</strong> (2312391) &bull; <strong>Haji Lakhir</strong> (2312436) &bull; Supervisor: <strong>Sir Asif Khalid</strong>
-                    </p> */}
-                </div>
+            {/* Simple Student Footer */}
+            <footer className="border-t border-gray-200 bg-white py-6 text-center text-xs text-gray-500">
+                <p>
+                    &copy; 2026 Aptivra &bull; SZABIST University BSCS Final
+                    Year Project
+                </p>
+                <p className="mt-1">
+                    Developed for Career Development and Evidence-Based
+                    Candidate Evaluation
+                </p>
             </footer>
         </div>
     );

@@ -14,6 +14,12 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
+// VacancyController handles creating, updating, publishing, and browsing job vacancies.
+// Viva explanation:
+// - Only approved organization owners/recruiters can post vacancies.
+// - Vacancies use immutable versioning (current_version). Updates create a new version row.
+// - Employers cannot browse public jobs (/jobs); they are redirected to their dashboard/workspace.
+// - Candidates and guests can browse open vacancies and see explicit criteria.
 class VacancyController extends Controller
 {
     /** @return array<string, mixed> */
@@ -41,12 +47,13 @@ class VacancyController extends Controller
         $vacancy->update(['current_version' => $n]);
     }
 
+    // Create a new vacancy for an approved organization
     public function store(Request $request, Organization $organization): JsonResponse
     {
         $isStaff = $request->user()->memberships()
             ->where('organization_id', $organization->id)
             ->whereIn('role', ['owner', 'recruiter'])->exists();
-        abort_unless($isStaff && $organization->status === 'approved', 403);
+        abort_unless($isStaff && $organization->status === 'approved', 403, 'Only staff of approved organizations can create vacancies.');
 
         $data = $request->validate($this->rules() + ['job_family_id' => 'required|exists:job_families,id']);
 
@@ -60,6 +67,7 @@ class VacancyController extends Controller
         return response()->json($vacancy->load('versions'), 201);
     }
 
+    // Update an existing vacancy (creates a new version)
     public function update(Request $request, Vacancy $vacancy): JsonResponse
     {
         Gate::authorize('manage', $vacancy);
@@ -68,6 +76,7 @@ class VacancyController extends Controller
         return response()->json($vacancy->load('versions'));
     }
 
+    // Publish a draft vacancy to make it public
     public function publish(Request $request, Vacancy $vacancy): JsonResponse
     {
         Gate::authorize('manage', $vacancy);
@@ -79,6 +88,7 @@ class VacancyController extends Controller
         return response()->json($vacancy->fresh());
     }
 
+    // Close an open vacancy
     public function close(Request $request, Vacancy $vacancy): JsonResponse
     {
         Gate::authorize('manage', $vacancy);
@@ -88,9 +98,12 @@ class VacancyController extends Controller
         return response()->json($vacancy->fresh());
     }
 
+    // Public job browse list (for guests and candidates)
     public function publicIndex(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+
+        // Viva note: Employers are redirected away from candidate job browse to their dashboard
         if ($user !== null && $user->isEmployer() && ! $user->is_admin) {
             return redirect()->route('dashboard');
         }
@@ -100,8 +113,7 @@ class VacancyController extends Controller
             ->with(['organization:id,name', 'jobFamily:id,name,slug', 'versions']);
 
         if ($request->filled('family')) {
-            $slug = (string) $request->query('family');
-            $query->whereHas('jobFamily', fn ($q) => $q->where('slug', $slug));
+            $query->whereHas('jobFamily', fn ($q) => $q->where('slug', $request->query('family')));
         }
 
         $vacancies = $query->latest('id')->get()->map(function (Vacancy $v): array {
@@ -119,25 +131,21 @@ class VacancyController extends Controller
             ];
         });
 
+        $jobFamilies = JobFamily::query()->get(['id', 'name', 'slug']);
+
         return Inertia::render('jobs/index', [
             'vacancies' => $vacancies,
-            'jobFamilies' => JobFamily::query()->get(['id', 'name', 'slug']),
+            'jobFamilies' => $jobFamilies,
             'selectedFamily' => $request->query('family'),
         ]);
     }
 
-    public function publicShow(Request $request, Vacancy $vacancy): Response|RedirectResponse
+    // Single public vacancy details
+    public function publicShow(Vacancy $vacancy): Response
     {
-        $user = $request->user();
-        if ($user !== null && $user->isEmployer() && ! $user->is_admin) {
-            return redirect()->route('dashboard');
-        }
+        abort_unless($vacancy->status === 'open', 404, 'Vacancy not found or not currently open.');
 
-        abort_unless($vacancy->status === 'open', 404);
-
-        $vacancy->load(['organization:id,name', 'jobFamily:id,name,slug', 'versions']);
-        $current = $vacancy->versions->firstWhere('version', $vacancy->current_version);
-        abort_if($current === null, 404);
+        $current = $vacancy->versions()->where('version', $vacancy->current_version)->firstOrFail();
 
         return Inertia::render('jobs/show', [
             'vacancy' => [
@@ -153,25 +161,20 @@ class VacancyController extends Controller
         ]);
     }
 
+    // Organization staff vacancies list
     public function index(Request $request, Organization $organization): Response
     {
-        abort_unless(
-            $request->user()->memberships()->where('organization_id', $organization->id)->exists(),
-            403
-        );
+        $user = $request->user();
+        $isStaff = $user->memberships()->where('organization_id', $organization->id)->exists();
+        abort_unless($isStaff || $user->is_admin, 403);
 
-        $vacancies = $organization->vacancies()->with('versions')->get()->map(
-            fn (Vacancy $v): array => [
-                'id' => $v->id,
-                'status' => $v->status,
-                'title' => $v->versions->firstWhere('version', $v->current_version)?->title,
-            ]
-        );
+        $vacancies = $organization->vacancies()->with(['jobFamily', 'versions'])->latest('id')->get();
+        $jobFamilies = JobFamily::query()->get(['id', 'name', 'slug']);
 
         return Inertia::render('vacancies', [
             'organization' => $organization->only(['id', 'name', 'status']),
-            'jobFamilies' => JobFamily::query()->get(['id', 'name']),
             'vacancies' => $vacancies,
+            'jobFamilies' => $jobFamilies,
         ]);
     }
 }

@@ -3,39 +3,37 @@ import {
     ArrowRight,
     Briefcase,
     Building2,
-    CheckCircle2,
-    ClipboardCheck,
-    Inbox,
-    Loader2,
-    ShieldCheck,
+    CheckCircle,
+    Clock,
+    Plus,
+    ShieldAlert,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
-import { EmptyState } from '@/components/empty-state';
-import { PageHeader } from '@/components/page-header';
-import { StatCard } from '@/components/stat-card';
-import { StatusBadge } from '@/components/status-badge';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { send } from '@/lib/api';
+import type { FormEvent } from 'react';
+import AppLayout from '@/layouts/app-layout';
 
-type Org = {
+// Types for Employer Workspace data
+interface OrganizationItem {
     id: number;
     name: string;
     status: string;
     created_at: string;
     vacancies_count: number;
-};
-type PendingOrg = { id: number; name: string; created_at: string };
+}
 
+interface PendingItem {
+    id: number;
+    name: string;
+    created_at: string;
+}
+
+interface Props {
+    organizations: OrganizationItem[];
+    pending: PendingItem[];
+    isAdmin: boolean;
+}
+
+// Formats date string
 const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString(undefined, {
         day: 'numeric',
@@ -43,450 +41,225 @@ const formatDate = (iso: string) =>
         year: 'numeric',
     });
 
-const initials = (name: string) =>
-    name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((w) => w[0]?.toUpperCase())
-        .join('');
+// Main Employer Workspace Page
+// Allows employers to create their company profile, view approval status,
+// and navigate to manage vacancies.
+export default function Workspace({ organizations, pending, isAdmin }: Props) {
+    // State for creating a new company
+    const [companyName, setCompanyName] = useState<string>('');
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+    const [errorMessage, setErrorMessage] = useState<string>('');
 
-const focusName = () => document.getElementById('workspace-name')?.focus();
-
-function Avatar({ name }: { name: string }) {
-    return (
-        <div
-            className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-semibold text-accent-foreground"
-            aria-hidden="true"
-        >
-            {initials(name)}
-        </div>
-    );
-}
-
-export default function Workspace({
-    organizations,
-    pending,
-    isAdmin,
-}: {
-    organizations: Org[];
-    pending: PendingOrg[];
-    isAdmin: boolean;
-}) {
-    const [name, setName] = useState('');
-    const [touched, setTouched] = useState(false);
-    const [busy, setBusy] = useState<string | null>(null);
-    const [error, setError] = useState('');
-    const [notice, setNotice] = useState('');
-
-    const trimmed = name.trim();
-    const nameInvalid = touched && trimmed.length < 2;
-
-    async function run(
-        key: string,
-        url: string,
-        body: unknown,
-        success: string,
-    ): Promise<boolean> {
-        setBusy(key);
-        setError('');
-        setNotice('');
-        try {
-            await send(url, 'POST', body);
-            setNotice(success);
-            router.reload();
-
-            return true;
-        } catch (e) {
-            setError((e as Error).message);
-
-            return false;
-        } finally {
-            setBusy(null);
-        }
-    }
-
-    async function create(e: FormEvent) {
+    // Handle submitting a new company/organization
+    function handleCreateCompany(e: FormEvent) {
         e.preventDefault();
-        setTouched(true);
+        if (!companyName.trim()) return;
 
-        if (trimmed.length < 2) {
-            return;
-        }
+        setIsSubmitting(true);
+        setErrorMessage('');
 
-        if (
-            await run(
-                'create',
-                '/organizations',
-                { name: trimmed },
-                `"${trimmed}" was created and is waiting for approval.`,
-            )
-        ) {
-            setName('');
-            setTouched(false);
-        }
+        router.post(
+            '/organizations',
+            { name: companyName },
+            {
+                onSuccess: () => {
+                    setCompanyName('');
+                    setIsSubmitting(false);
+                },
+                onError: (errors) => {
+                    setErrorMessage(
+                        errors.name || 'Failed to create organization.',
+                    );
+                    setIsSubmitting(false);
+                },
+            },
+        );
     }
 
-    const approved = organizations.filter((o) => o.status === 'approved');
-    const awaiting = organizations.length - approved.length;
-    const totalVacancies = organizations.reduce(
-        (sum, o) => sum + o.vacancies_count,
-        0,
-    );
-    const firstApproved = approved[0];
-
-    const steps: {
-        done: boolean;
-        title: string;
-        detail: string;
-        action?: ReactNode;
-    }[] = [
-        {
-            done: organizations.length > 0,
-            title: 'Create your workspace',
-            detail: 'Add your company name.',
-            action: (
-                <Button size="sm" variant="outline" onClick={focusName}>
-                    Start
-                </Button>
-            ),
-        },
-        {
-            done: approved.length > 0,
-            title: 'Get approved',
-            detail: 'An administrator reviews new workspaces.',
-        },
-        {
-            done: totalVacancies > 0,
-            title: 'Create your first vacancy',
-            detail: 'Define the role and its requirements.',
-            action: firstApproved ? (
-                <Button asChild size="sm" variant="outline">
-                    <Link href={`/organizations/${firstApproved.id}/vacancies`}>
-                        Open
-                    </Link>
-                </Button>
-            ) : undefined,
-        },
-    ];
-    const completed = steps.filter((s) => s.done).length;
-    const currentStep = steps.findIndex((s) => !s.done);
+    // Handle approving a company (admin only)
+    function handleApprove(orgId: number) {
+        router.post(`/organizations/${orgId}/approve`);
+    }
 
     return (
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
-            <Head title="Employer workspace" />
-            <PageHeader
-                title="Employer workspace"
-                description="Create a workspace for your company, get it approved, then publish vacancies and review applicants."
-            />
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Dashboard', href: '/dashboard' },
+                { title: 'Employer Workspace', href: '/workspace' },
+            ]}
+        >
+            <Head title="Employer Workspace - Aptivra" />
 
-            <div className="grid gap-4 sm:grid-cols-3">
-                <StatCard
-                    label="Workspaces"
-                    value={organizations.length}
-                    hint={
-                        awaiting > 0
-                            ? `${awaiting} awaiting approval`
-                            : undefined
-                    }
-                    icon={Building2}
-                />
-                <StatCard
-                    label="Approved"
-                    value={approved.length}
-                    icon={ShieldCheck}
-                />
-                <StatCard
-                    label="Vacancies"
-                    value={totalVacancies}
-                    icon={Briefcase}
-                />
-            </div>
-
-            <div aria-live="polite">
-                {error && (
-                    <p
-                        role="alert"
-                        className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-                    >
-                        {error}
+            <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+                {/* Header */}
+                <div className="border-b border-gray-200 pb-4">
+                    <h1 className="text-2xl font-bold text-gray-900">
+                        Employer Workspace
+                    </h1>
+                    <p className="mt-1 text-sm text-gray-600">
+                        Manage your company organizations, publish vacancies,
+                        and review applicants.
                     </p>
-                )}
-                {notice && (
-                    <p className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                        <CheckCircle2
-                            className="size-4 shrink-0"
-                            aria-hidden="true"
-                        />
-                        {notice}
-                    </p>
-                )}
-            </div>
+                </div>
 
-            <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
-                <div className="min-w-0 space-y-6 lg:col-span-2">
-                    <Card className="shadow-xs">
-                        <CardHeader>
-                            <CardTitle>Your workspaces</CardTitle>
-                            <CardDescription>
-                                Workspaces you belong to.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {organizations.length === 0 ? (
-                                <EmptyState
-                                    icon={Building2}
-                                    title="No workspaces yet"
-                                    description="Create your first workspace to start hiring on Aptivra."
-                                    action={
-                                        <Button onClick={focusName}>
-                                            Create a workspace
-                                        </Button>
-                                    }
-                                />
-                            ) : (
-                                <ul className="space-y-3">
-                                    {organizations.map((o) => (
-                                        <li
-                                            key={o.id}
-                                            className="flex flex-col gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 sm:flex-row sm:items-center"
-                                        >
-                                            <Avatar name={o.name} />
-                                            <div className="min-w-0 flex-1 space-y-1.5">
-                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                    <p className="truncate font-medium">
-                                                        {o.name}
-                                                    </p>
-                                                    <StatusBadge
-                                                        status={o.status}
-                                                    />
-                                                </div>
-                                                <p className="text-sm text-muted-foreground">
-                                                    Created{' '}
-                                                    {formatDate(o.created_at)} ·{' '}
-                                                    {o.vacancies_count}{' '}
-                                                    {o.vacancies_count === 1
-                                                        ? 'vacancy'
-                                                        : 'vacancies'}
-                                                </p>
+                {/* Section 1: My Organizations List */}
+                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
+                    <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                        <Building2 className="size-5 text-blue-600" />
+                        <h2 className="text-lg font-bold text-gray-900">
+                            My Companies
+                        </h2>
+                    </div>
+
+                    {organizations.length > 0 ? (
+                        <div className="mt-4 divide-y divide-gray-100">
+                            {organizations.map((org) => {
+                                const isApproved = org.status === 'approved';
+                                return (
+                                    <div
+                                        key={org.id}
+                                        className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-base font-semibold text-gray-900">
+                                                    {org.name}
+                                                </span>
+                                                <span
+                                                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                                        isApproved
+                                                            ? 'bg-green-100 text-green-800'
+                                                            : 'bg-yellow-100 text-yellow-800'
+                                                    }`}
+                                                >
+                                                    {org.status.toUpperCase()}
+                                                </span>
                                             </div>
-                                            {o.status === 'approved' ? (
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    className="w-full sm:w-auto"
-                                                >
-                                                    <Link
-                                                        href={`/organizations/${o.id}/vacancies`}
-                                                    >
-                                                        View vacancies
-                                                        <ArrowRight
-                                                            className="size-4"
-                                                            aria-hidden="true"
-                                                        />
-                                                    </Link>
-                                                </Button>
-                                            ) : (
-                                                <p className="text-sm text-muted-foreground sm:max-w-40 sm:text-right">
-                                                    Vacancies unlock after
-                                                    approval.
-                                                </p>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </CardContent>
-                    </Card>
+                                            <p className="mt-1 text-xs text-gray-500">
+                                                Created on{' '}
+                                                {formatDate(org.created_at)}{' '}
+                                                &bull; {org.vacancies_count}{' '}
+                                                Vacancies
+                                            </p>
+                                        </div>
 
-                    {isAdmin && (
-                        <Card className="shadow-xs">
-                            <CardHeader>
-                                <CardTitle>Approval queue</CardTitle>
-                                <CardDescription>
-                                    {pending.length === 0
-                                        ? 'Workspaces waiting for an administrator.'
-                                        : `${pending.length} workspace${pending.length === 1 ? '' : 's'} waiting for review.`}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                {pending.length === 0 ? (
-                                    <EmptyState
-                                        icon={Inbox}
-                                        title="Nothing to review"
-                                        description="New workspace requests will appear here as soon as they are submitted."
-                                    />
-                                ) : (
-                                    <ul className="space-y-3">
-                                        {pending.map((o) => (
-                                            <li
-                                                key={o.id}
-                                                className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
-                                            >
-                                                <Avatar name={o.name} />
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="truncate font-medium">
-                                                        {o.name}
-                                                    </p>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        Requested{' '}
-                                                        {formatDate(
-                                                            o.created_at,
-                                                        )}
-                                                    </p>
-                                                </div>
-                                                <Button
-                                                    className="w-full sm:w-auto"
-                                                    disabled={
-                                                        busy ===
-                                                        `approve-${o.id}`
-                                                    }
-                                                    onClick={() =>
-                                                        run(
-                                                            `approve-${o.id}`,
-                                                            `/organizations/${o.id}/approve`,
-                                                            undefined,
-                                                            `${o.name} was approved.`,
-                                                        )
-                                                    }
+                                        <div>
+                                            {isApproved ? (
+                                                <Link
+                                                    href={`/organizations/${org.id}/vacancies`}
+                                                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
                                                 >
-                                                    {busy ===
-                                                    `approve-${o.id}` ? (
-                                                        <Loader2
-                                                            className="size-4 animate-spin"
-                                                            aria-hidden="true"
-                                                        />
-                                                    ) : (
-                                                        <ClipboardCheck
-                                                            className="size-4"
-                                                            aria-hidden="true"
-                                                        />
-                                                    )}
-                                                    Approve
-                                                </Button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </CardContent>
-                        </Card>
+                                                    <Briefcase className="size-3.5" />{' '}
+                                                    Manage Vacancies
+                                                    <ArrowRight className="size-3.5" />
+                                                </Link>
+                                            ) : (
+                                                <span className="flex items-center gap-1 text-xs text-yellow-700">
+                                                    <Clock className="size-3.5" />{' '}
+                                                    Awaiting Admin Approval
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="mt-4 rounded-md border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
+                            You have not registered any companies yet. Use the
+                            form below to register your company.
+                        </div>
                     )}
                 </div>
 
-                <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
-                    <Card className="shadow-xs">
-                        <CardHeader>
-                            <CardTitle>Create a workspace</CardTitle>
-                            <CardDescription>
-                                New workspaces are reviewed before you can
-                                publish vacancies.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <form
-                                onSubmit={create}
-                                noValidate
-                                className="space-y-4"
-                            >
-                                <div className="space-y-2">
-                                    <Label htmlFor="workspace-name">
-                                        Company name
-                                    </Label>
-                                    <Input
-                                        id="workspace-name"
-                                        value={name}
-                                        maxLength={150}
-                                        autoComplete="organization"
-                                        placeholder="Acme Technologies"
-                                        aria-invalid={nameInvalid}
-                                        aria-describedby="workspace-name-help"
-                                        onChange={(e) =>
-                                            setName(e.target.value)
-                                        }
-                                        onBlur={() => setTouched(true)}
-                                    />
-                                    <p
-                                        id="workspace-name-help"
-                                        className={`text-xs ${nameInvalid ? 'text-destructive' : 'text-muted-foreground'}`}
-                                    >
-                                        {nameInvalid
-                                            ? 'Enter at least 2 characters.'
-                                            : 'The name candidates will see on your vacancies.'}
-                                    </p>
-                                </div>
-                                <Button
-                                    type="submit"
-                                    className="w-full"
-                                    disabled={busy === 'create'}
-                                >
-                                    {busy === 'create' && (
-                                        <Loader2
-                                            className="size-4 animate-spin"
-                                            aria-hidden="true"
-                                        />
-                                    )}
-                                    {busy === 'create'
-                                        ? 'Creating…'
-                                        : 'Create workspace'}
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
+                {/* Section 2: Register New Company Form */}
+                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
+                    <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                        <Plus className="size-5 text-blue-600" />
+                        <h2 className="text-lg font-bold text-gray-900">
+                            Register a New Company
+                        </h2>
+                    </div>
 
-                    <Card className="shadow-xs">
-                        <CardHeader>
-                            <CardTitle>Next steps</CardTitle>
-                            <CardDescription>
-                                {completed} of {steps.length} complete
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <ol className="space-y-4">
-                                {steps.map((s, i) => (
-                                    <li
-                                        key={s.title}
-                                        className="flex items-start gap-3"
+                    <form
+                        onSubmit={handleCreateCompany}
+                        className="mt-4 max-w-md space-y-4"
+                    >
+                        {errorMessage && (
+                            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                                {errorMessage}
+                            </div>
+                        )}
+
+                        <div>
+                            <label
+                                htmlFor="company-name"
+                                className="block text-xs font-semibold text-gray-700"
+                            >
+                                Company / Organization Name
+                            </label>
+                            <input
+                                id="company-name"
+                                type="text"
+                                value={companyName}
+                                onChange={(e) => setCompanyName(e.target.value)}
+                                placeholder="e.g. Acme Software Labs"
+                                required
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
+                            />
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={isSubmitting || !companyName.trim()}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50"
+                        >
+                            {isSubmitting
+                                ? 'Creating...'
+                                : 'Create Company Workspace'}
+                        </button>
+                    </form>
+                </div>
+
+                {/* Section 3: Admin Approval Panel (Visible only to Admin users) */}
+                {isAdmin && pending.length > 0 && (
+                    <div className="rounded-lg border border-yellow-200 bg-yellow-50/50 p-6 shadow-xs">
+                        <div className="flex items-center gap-2 border-b border-yellow-200 pb-3">
+                            <ShieldAlert className="size-5 text-yellow-700" />
+                            <h2 className="text-lg font-bold text-yellow-900">
+                                Admin Panel: Pending Approvals
+                            </h2>
+                        </div>
+
+                        <div className="mt-4 divide-y divide-yellow-200">
+                            {pending.map((p) => (
+                                <div
+                                    key={p.id}
+                                    className="flex items-center justify-between py-3"
+                                >
+                                    <div>
+                                        <p className="font-semibold text-gray-900">
+                                            {p.name}
+                                        </p>
+                                        <p className="text-xs text-gray-500">
+                                            Submitted on{' '}
+                                            {formatDate(p.created_at)}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleApprove(p.id)}
+                                        className="inline-flex items-center gap-1 rounded-md bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-green-700"
                                     >
-                                        <span
-                                            className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
-                                                s.done
-                                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                                    : i === currentStep
-                                                      ? 'border-primary bg-primary text-primary-foreground'
-                                                      : 'text-muted-foreground'
-                                            }`}
-                                        >
-                                            {s.done ? (
-                                                <CheckCircle2
-                                                    className="size-4"
-                                                    aria-label="Done"
-                                                />
-                                            ) : (
-                                                i + 1
-                                            )}
-                                        </span>
-                                        <div className="min-w-0 flex-1 space-y-0.5">
-                                            <p
-                                                className={`text-sm font-medium ${s.done ? 'text-muted-foreground' : ''}`}
-                                            >
-                                                {s.title}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {s.detail}
-                                            </p>
-                                        </div>
-                                        {i === currentStep && s.action}
-                                    </li>
-                                ))}
-                            </ol>
-                        </CardContent>
-                    </Card>
-                </aside>
+                                        <CheckCircle className="size-3.5" />{' '}
+                                        Approve Company
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
-        </div>
+        </AppLayout>
     );
 }
-
-Workspace.layout = {
-    breadcrumbs: [{ title: 'Employer workspace', href: '/workspace' }],
-};
