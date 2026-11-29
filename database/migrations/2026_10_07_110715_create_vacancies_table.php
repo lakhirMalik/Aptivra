@@ -12,11 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vacancies', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('job_family_id')->constrained();
-            $table->string('status')->default('draft'); // draft | open | closed
+            $table->increments('id');
+            $table->unsignedInteger('organization_id');
+            $table->foreign('organization_id')->references('id')->on('organizations')->cascadeOnDelete();
+            $table->unsignedInteger('job_family_id');
+            $table->foreign('job_family_id')->references('id')->on('job_families');
+            $table->string('status', 20)->default('draft')->index(); // draft | open | closed
             $table->unsignedInteger('current_version')->default(0);
+            $table->index('organization_id');
+            $table->index('job_family_id');
             $table->timestamps();
         });
     }

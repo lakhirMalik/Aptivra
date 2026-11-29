@@ -12,11 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('passkeys', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('name');
+            $table->increments('id');
+            $table->unsignedInteger('user_id');
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
+            $table->string('name', 100);
             $table->string('credential_id')->unique();
-            $table->json('credential');
+            $table->jsonb('credential');
             $table->timestamp('last_used_at')->nullable();
             $table->timestamps();
 

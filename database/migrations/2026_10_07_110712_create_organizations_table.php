@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('organizations', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('status')->default('pending'); // pending | approved | suspended
+            $table->increments('id');
+            $table->string('name', 150);
+            $table->string('status', 20)->default('pending')->index(); // pending | approved | suspended
             $table->timestamps();
         });
     }

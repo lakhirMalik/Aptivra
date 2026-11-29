@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Models\CvDocument;
 use App\Support\Audit;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 class PurgeExpiredCvDocuments extends Command
 {
@@ -18,7 +17,7 @@ class PurgeExpiredCvDocuments extends Command
         $documents = CvDocument::query()->where('expires_at', '<=', now())->get();
 
         foreach ($documents as $document) {
-            Storage::disk('local')->delete($document->storage_path);
+            $document->deleteStoredFile();
             Audit::record('cv.expired_purged', $document->user_id, $document);
             $document->delete();
         }

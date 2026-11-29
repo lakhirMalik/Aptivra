@@ -12,10 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vacancy_versions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('vacancy_id')->constrained()->cascadeOnDelete();
+            $table->increments('id');
+            $table->unsignedInteger('vacancy_id');
+            $table->foreign('vacancy_id')->references('id')->on('vacancies')->cascadeOnDelete();
             $table->unsignedInteger('version');
-            $table->string('title');
+            $table->string('title', 150);
             $table->text('description');
             $table->jsonb('criteria'); // [{text, type: required|preferred}]
             $table->timestamp('published_at')->nullable();

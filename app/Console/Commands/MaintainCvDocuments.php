@@ -31,7 +31,7 @@ class MaintainCvDocuments extends Command
         }
 
         $disk = Storage::disk('local');
-        $known = CvDocument::query()->pluck('storage_path')->all();
+        $known = CvDocument::query()->whereNotNull('storage_path')->pluck('storage_path')->all();
         $orphans = 0;
 
         foreach (array_merge($disk->files('cv/quarantine'), $disk->files('cv/clean')) as $file) {

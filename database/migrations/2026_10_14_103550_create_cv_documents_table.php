@@ -12,18 +12,20 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('cv_documents', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('purpose')->default('one_off');
+            $table->increments('id');
+            $table->unsignedInteger('user_id');
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
+            $table->string('purpose', 30)->nullable()->default('one_off');
             $table->string('original_name');
-            $table->string('mime')->nullable();
+            $table->string('mime', 127)->nullable();
             $table->unsignedInteger('size');
-            $table->string('sha256', 64);
-            $table->string('storage_path');
-            $table->string('status')->default('quarantined');
-            $table->string('failure_reason')->nullable();
+            $table->string('sha256', 64)->nullable();
+            $table->string('storage_path')->nullable();
+            $table->string('status', 30)->default('quarantined');
+            $table->text('failure_reason')->nullable();
             $table->timestamp('expires_at')->index();
 
+            $table->index('user_id');
             $table->timestamps();
         });
     }

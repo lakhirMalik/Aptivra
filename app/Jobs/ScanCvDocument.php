@@ -29,6 +29,10 @@ class ScanCvDocument implements ShouldQueue
         $disk = Storage::disk('local');
         $quarantinePath = $document->storage_path;
 
+        if (! is_string($quarantinePath) || $quarantinePath === '') {
+            return;
+        }
+
         if ($document->isExpired()) {
             $this->discard($document);
 
@@ -62,7 +66,7 @@ class ScanCvDocument implements ShouldQueue
             $disk->delete($quarantinePath);
             $current->update([
                 'status' => 'infected',
-                'storage_path' => '',
+                'storage_path' => null,
                 'failure_reason' => 'Malware was detected, so the file was deleted.',
             ]);
             Audit::record('cv.scan_infected', $current->user_id, $current);
@@ -77,7 +81,7 @@ class ScanCvDocument implements ShouldQueue
 
     private function discard(CvDocument $document): void
     {
-        Storage::disk('local')->delete($document->storage_path);
+        $document->deleteStoredFile();
         Audit::record('cv.expired_removed', $document->user_id, $document);
         $document->delete();
     }
