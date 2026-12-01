@@ -1,13 +1,17 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Aptivra';
 
+// Main Inertia React entry point.
+// Automatically wraps pages with the right layout based on page name:
+// - welcome -> no wrapper
+// - auth/* -> AuthLayout
+// - settings/* -> AppLayout + SettingsLayout
+// - everything else -> AppLayout
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
@@ -23,18 +27,10 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
-        return (
-            <TooltipProvider delayDuration={0}>
-                {app}
-                <Toaster />
-            </TooltipProvider>
-        );
-    },
     progress: {
-        color: '#4B5563',
+        color: '#2563EB',
     },
 });
 
-// This will set light / dark mode on load...
+// Apply saved light/dark appearance on startup
 initializeTheme();

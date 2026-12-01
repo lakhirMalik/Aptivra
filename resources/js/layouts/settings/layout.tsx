@@ -1,76 +1,51 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn, toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
-    },
+const settingsMenu = [
+    { title: 'Profile', href: '/settings/profile' },
+    { title: 'Security', href: '/settings/security' },
+    { title: 'Appearance', href: '/settings/appearance' },
 ];
 
+// Settings Layout
+// Renders the left menu (Profile, Security, Appearance) beside the active settings form.
 export default function SettingsLayout({ children }: PropsWithChildren) {
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const currentUrl = usePage().url;
 
     return (
-        <div className="px-4 py-6">
-            <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
-            />
+        <div className="mx-auto max-w-4xl space-y-6">
+            <div className="border-b border-gray-200 pb-4">
+                <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
+                <p className="mt-1 text-sm text-gray-600">
+                    Manage your profile, password, and theme preferences.
+                </p>
+            </div>
 
-            <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav
-                        className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Settings"
-                    >
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
-                                })}
+            <div className="grid gap-6 md:grid-cols-4">
+                {/* Left Settings Navigation */}
+                <nav className="space-y-1 md:col-span-1" aria-label="Settings">
+                    {settingsMenu.map((item) => {
+                        const isActive = currentUrl.startsWith(item.href);
+
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                className={`block rounded-md px-3 py-2 text-sm font-medium ${
+                                    isActive
+                                        ? 'bg-blue-50 text-blue-700'
+                                        : 'text-gray-700 hover:bg-gray-100'
+                                }`}
                             >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
-                                    )}
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
+                                {item.title}
+                            </Link>
+                        );
+                    })}
+                </nav>
 
-                <Separator className="my-6 lg:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
+                {/* Active Settings Section */}
+                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs md:col-span-3">
+                    {children}
                 </div>
             </div>
         </div>

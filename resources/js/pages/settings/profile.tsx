@@ -1,105 +1,207 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import type { Auth } from '@/types';
 
-type PageProps = {
-    auth: Auth;
-};
-
+// Profile Settings Page
+// Allows the user to update their name/email or permanently delete their account.
 export default function Profile() {
-    const { auth } = usePage<PageProps>().props;
+    const { auth } = usePage<{ auth: Auth }>().props;
+    const [showDeleteBox, setShowDeleteBox] = useState(false);
+
+    // Form state for updating profile info
+    const profileForm = useForm({
+        name: auth.user.name,
+        email: auth.user.email,
+    });
+
+    // Form state for confirming password before deleting account
+    const deleteForm = useForm({
+        password: '',
+    });
+
+    // Save updated name and email to Laravel (PATCH /settings/profile)
+    function handleUpdateProfile(e: FormEvent) {
+        e.preventDefault();
+        profileForm.patch('/settings/profile', {
+            preserveScroll: true,
+        });
+    }
+
+    // Permanently delete account (DELETE /settings/profile)
+    function handleDeleteAccount(e: FormEvent) {
+        e.preventDefault();
+        deleteForm.delete('/settings/profile', {
+            preserveScroll: true,
+            onError: () => deleteForm.reset('password'),
+        });
+    }
 
     return (
         <>
             <Head title="Profile settings" />
 
-            <h1 className="sr-only">Profile settings</h1>
+            <div className="space-y-8">
+                {/* Update Name & Email Section */}
+                <div>
+                    <h2 className="text-lg font-bold text-gray-900">
+                        Profile Information
+                    </h2>
+                    <p className="mt-1 text-sm text-gray-600">
+                        Update your full name and personal email address.
+                    </p>
 
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profile"
-                    description="Update your name and email address"
-                />
+                    <form
+                        onSubmit={handleUpdateProfile}
+                        className="mt-4 max-w-md space-y-4"
+                    >
+                        <div>
+                            <label
+                                htmlFor="name"
+                                className="block text-sm font-medium text-gray-700"
+                            >
+                                Full Name
+                            </label>
+                            <input
+                                id="name"
+                                name="name"
+                                type="text"
+                                required
+                                value={profileForm.data.name}
+                                onChange={(e) =>
+                                    profileForm.setData('name', e.target.value)
+                                }
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                            />
+                            {profileForm.errors.name && (
+                                <p className="mt-1 text-xs text-red-600">
+                                    {profileForm.errors.name}
+                                </p>
+                            )}
+                        </div>
 
-                <Form
-                    {...ProfileController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                    }}
-                    className="space-y-6"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                        <div>
+                            <label
+                                htmlFor="email"
+                                className="block text-sm font-medium text-gray-700"
+                            >
+                                Email Address
+                            </label>
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                required
+                                value={profileForm.data.email}
+                                onChange={(e) =>
+                                    profileForm.setData('email', e.target.value)
+                                }
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                            />
+                            {profileForm.errors.email && (
+                                <p className="mt-1 text-xs text-red-600">
+                                    {profileForm.errors.email}
+                                </p>
+                            )}
+                        </div>
 
-                                <Input
-                                    id="name"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
-                                    name="name"
-                                    required
-                                    autoComplete="name"
-                                    placeholder="Full name"
-                                />
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="submit"
+                                disabled={profileForm.processing}
+                                data-test="update-profile-button"
+                                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                            >
+                                {profileForm.processing ? 'Saving...' : 'Save'}
+                            </button>
 
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.name}
-                                />
-                            </div>
+                            {profileForm.recentlySuccessful && (
+                                <span className="text-sm font-medium text-green-700">
+                                    Saved!
+                                </span>
+                            )}
+                        </div>
+                    </form>
+                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                {/* Delete Account Section */}
+                <div className="border-t border-gray-200 pt-6">
+                    <h2 className="text-lg font-bold text-red-700">
+                        Delete Account
+                    </h2>
+                    <p className="mt-1 text-sm text-gray-600">
+                        Deleting your account permanently removes your profile
+                        and uploaded CV files.
+                    </p>
 
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
-                                    name="email"
-                                    required
-                                    autoComplete="username"
-                                    placeholder="Email address"
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.email}
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-profile-button"
+                    {!showDeleteBox ? (
+                        <button
+                            type="button"
+                            onClick={() => setShowDeleteBox(true)}
+                            className="mt-4 rounded-md border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                        >
+                            Delete Account
+                        </button>
+                    ) : (
+                        <form
+                            onSubmit={handleDeleteAccount}
+                            className="mt-4 max-w-md space-y-3 rounded-md border border-red-200 bg-red-50 p-4"
+                        >
+                            <p className="text-sm font-medium text-red-800">
+                                Enter your password to confirm account deletion:
+                            </p>
+                            <input
+                                type="password"
+                                name="password"
+                                required
+                                value={deleteForm.data.password}
+                                onChange={(e) =>
+                                    deleteForm.setData(
+                                        'password',
+                                        e.target.value,
+                                    )
+                                }
+                                placeholder="Current password"
+                                className="block w-full rounded-md border border-red-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-red-600 focus:outline-hidden"
+                            />
+                            {deleteForm.errors.password && (
+                                <p className="text-xs text-red-700">
+                                    {deleteForm.errors.password}
+                                </p>
+                            )}
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="submit"
+                                    disabled={deleteForm.processing}
+                                    className="rounded-md bg-red-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                                 >
-                                    Save
-                                </Button>
+                                    {deleteForm.processing
+                                        ? 'Deleting...'
+                                        : 'Confirm Delete'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowDeleteBox(false);
+                                        deleteForm.reset();
+                                        deleteForm.clearErrors();
+                                    }}
+                                    className="rounded-md border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                >
+                                    Cancel
+                                </button>
                             </div>
-                        </>
+                        </form>
                     )}
-                </Form>
+                </div>
             </div>
-
-            <DeleteUser />
         </>
     );
 }
 
 Profile.layout = {
     breadcrumbs: [
-        {
-            title: 'Profile settings',
-            href: edit(),
-        },
+        { title: 'Settings', href: '/settings/profile' },
+        { title: 'Profile', href: '/settings/profile' },
     ],
 };
