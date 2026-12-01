@@ -1,194 +1,235 @@
-import { Form, Head } from '@inertiajs/react';
-import { Building2, User as UserIcon } from 'lucide-react';
-import { useState } from 'react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { login } from '@/routes';
-import { store } from '@/routes/register';
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
 type Props = {
     passwordRules: string;
 };
 
+// Registration Page
+// Allows a new user to register as either a Candidate or an Employer.
 export default function Register({ passwordRules }: Props) {
-    const [accountType, setAccountType] = useState<'candidate' | 'employer'>(
-        () => {
-            if (typeof window !== 'undefined') {
-                const params = new URLSearchParams(window.location.search);
-                if (params.get('type') === 'employer') {
-                    return 'employer';
-                }
-            }
-            return 'candidate';
-        },
-    );
+    // Check the URL query string (?type=employer) to pre-select the role
+    const initialRole =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('type') === 'employer'
+            ? 'employer'
+            : 'candidate';
+
+    // Store form inputs and validation errors using Inertia's useForm hook
+    const { data, setData, post, processing, errors, reset } = useForm({
+        account_type: initialRole as 'candidate' | 'employer',
+        name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+    });
+
+    // Submit the registration form to Laravel (/register)
+    function handleSubmit(e: FormEvent) {
+        e.preventDefault();
+
+        post('/register', {
+            onSuccess: () => reset('password', 'password_confirmation'),
+        });
+    }
 
     return (
         <>
             <Head title="Register" />
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
-                disableWhileProcessing
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label>I want to</Label>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <label
-                                        className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3.5 transition-colors ${
-                                            accountType === 'candidate'
-                                                ? 'border-primary bg-primary/5 text-foreground'
-                                                : 'border-border text-muted-foreground hover:bg-muted/40'
-                                        }`}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="account_type"
-                                            value="candidate"
-                                            checked={
-                                                accountType === 'candidate'
-                                            }
-                                            onChange={() =>
-                                                setAccountType('candidate')
-                                            }
-                                            className="sr-only"
-                                        />
-                                        <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                                            <UserIcon
-                                                className="size-4 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            Candidate
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            Prepare CV & apply
-                                        </span>
-                                    </label>
 
-                                    <label
-                                        className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3.5 transition-colors ${
-                                            accountType === 'employer'
-                                                ? 'border-primary bg-primary/5 text-foreground'
-                                                : 'border-border text-muted-foreground hover:bg-muted/40'
-                                        }`}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="account_type"
-                                            value="employer"
-                                            checked={accountType === 'employer'}
-                                            onChange={() =>
-                                                setAccountType('employer')
-                                            }
-                                            className="sr-only"
-                                        />
-                                        <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                                            <Building2
-                                                className="size-4 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            Employer
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            Post jobs & review
-                                        </span>
-                                    </label>
-                                </div>
-                            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Role Selection: Candidate vs Employer */}
+                <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                        I want to register as
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                        <label
+                            className={`cursor-pointer rounded-md border p-3 ${
+                                data.account_type === 'candidate'
+                                    ? 'border-blue-600 bg-blue-50 text-blue-900'
+                                    : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="account_type"
+                                value="candidate"
+                                checked={data.account_type === 'candidate'}
+                                onChange={() =>
+                                    setData('account_type', 'candidate')
+                                }
+                                className="mr-2"
+                            />
+                            <span className="text-sm font-semibold">
+                                Candidate
+                            </span>
+                            <p className="mt-1 text-xs text-gray-500">
+                                Upload CV &amp; apply
+                            </p>
+                        </label>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input
-                                    id="name"
-                                    type="text"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
-                                />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
-                            </div>
+                        <label
+                            className={`cursor-pointer rounded-md border p-3 ${
+                                data.account_type === 'employer'
+                                    ? 'border-blue-600 bg-blue-50 text-blue-900'
+                                    : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="account_type"
+                                value="employer"
+                                checked={data.account_type === 'employer'}
+                                onChange={() =>
+                                    setData('account_type', 'employer')
+                                }
+                                className="mr-2"
+                            />
+                            <span className="text-sm font-semibold">
+                                Employer
+                            </span>
+                            <p className="mt-1 text-xs text-gray-500">
+                                Post jobs &amp; review
+                            </p>
+                        </label>
+                    </div>
+                    {errors.account_type && (
+                        <p className="mt-1 text-xs text-red-600">
+                            {errors.account_type}
+                        </p>
+                    )}
+                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="email"
-                                    name="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
+                {/* Full Name Field */}
+                <div>
+                    <label
+                        htmlFor="name"
+                        className="block text-sm font-medium text-gray-700"
+                    >
+                        Full Name
+                    </label>
+                    <input
+                        id="name"
+                        name="name"
+                        type="text"
+                        value={data.name}
+                        onChange={(e) => setData('name', e.target.value)}
+                        required
+                        autoFocus
+                        autoComplete="name"
+                        placeholder="Enter your full name"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                    />
+                    {errors.name && (
+                        <p className="mt-1 text-xs text-red-600">
+                            {errors.name}
+                        </p>
+                    )}
+                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <PasswordInput
-                                    id="password"
-                                    required
-                                    tabIndex={3}
-                                    autoComplete="new-password"
-                                    name="password"
-                                    placeholder="Password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError message={errors.password} />
-                            </div>
+                {/* Personal Email Field (checked by ValidPersonalEmail rule on backend) */}
+                <div>
+                    <label
+                        htmlFor="email"
+                        className="block text-sm font-medium text-gray-700"
+                    >
+                        Personal Email Address
+                    </label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        value={data.email}
+                        onChange={(e) => setData('email', e.target.value)}
+                        required
+                        autoComplete="email"
+                        placeholder="yourname@gmail.com"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                    />
+                    {errors.email && (
+                        <p className="mt-1 text-xs text-red-600">
+                            {errors.email}
+                        </p>
+                    )}
+                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
-                                </Label>
-                                <PasswordInput
-                                    id="password_confirmation"
-                                    required
-                                    tabIndex={4}
-                                    autoComplete="new-password"
-                                    name="password_confirmation"
-                                    placeholder="Confirm password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
+                {/* Password Field */}
+                <div>
+                    <label
+                        htmlFor="password"
+                        className="block text-sm font-medium text-gray-700"
+                    >
+                        Password
+                    </label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        value={data.password}
+                        onChange={(e) => setData('password', e.target.value)}
+                        required
+                        autoComplete="new-password"
+                        placeholder="Enter password"
+                        title={passwordRules}
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                    />
+                    {errors.password && (
+                        <p className="mt-1 text-xs text-red-600">
+                            {errors.password}
+                        </p>
+                    )}
+                </div>
 
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
-                        </div>
+                {/* Confirm Password Field */}
+                <div>
+                    <label
+                        htmlFor="password_confirmation"
+                        className="block text-sm font-medium text-gray-700"
+                    >
+                        Confirm Password
+                    </label>
+                    <input
+                        id="password_confirmation"
+                        name="password_confirmation"
+                        type="password"
+                        value={data.password_confirmation}
+                        onChange={(e) =>
+                            setData('password_confirmation', e.target.value)
+                        }
+                        required
+                        autoComplete="new-password"
+                        placeholder="Re-enter password"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                    />
+                    {errors.password_confirmation && (
+                        <p className="mt-1 text-xs text-red-600">
+                            {errors.password_confirmation}
+                        </p>
+                    )}
+                </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6}>
-                                Log in
-                            </TextLink>
-                        </div>
-                    </>
-                )}
-            </Form>
+                {/* Submit Button */}
+                <button
+                    type="submit"
+                    disabled={processing}
+                    data-test="register-user-button"
+                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                    {processing ? 'Creating account...' : 'Create Account'}
+                </button>
+
+                {/* Link to Login page */}
+                <p className="text-center text-sm text-gray-600">
+                    Already have an account?{' '}
+                    <Link
+                        href="/login"
+                        className="font-medium text-blue-600 hover:underline"
+                    >
+                        Log in
+                    </Link>
+                </p>
+            </form>
         </>
     );
 }
