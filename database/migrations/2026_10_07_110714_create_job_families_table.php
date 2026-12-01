@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('job_families', function (Blueprint $table) {
-            $table->id();
-            $table->string('slug')->unique(); // frontend | backend | data-analysis
-            $table->string('name');
+            $table->increments('id');
+            $table->string('slug', 50)->unique(); // frontend | backend | data-analysis
+            $table->string('name', 100);
             $table->timestamps();
         });
     }

@@ -12,11 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('memberships', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('role'); // owner | recruiter | reviewer
+            $table->increments('id');
+            $table->unsignedInteger('organization_id');
+            $table->foreign('organization_id')->references('id')->on('organizations')->cascadeOnDelete();
+            $table->unsignedInteger('user_id');
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
+            $table->string('role', 20); // owner | recruiter | reviewer
             $table->unique(['organization_id', 'user_id']);
+            $table->index('user_id');
             $table->timestamps();
         });
     }

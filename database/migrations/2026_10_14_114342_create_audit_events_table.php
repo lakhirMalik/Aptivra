@@ -12,13 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('audit_events', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('event')->index();
-            $table->string('subject_type')->nullable();
-            $table->unsignedBigInteger('subject_id')->nullable();
+            $table->increments('id');
+            $table->unsignedInteger('user_id')->nullable();
+            $table->foreign('user_id')->references('id')->on('users')->nullOnDelete();
+            $table->string('event', 80)->index();
+            $table->string('subject_type', 120)->nullable();
+            $table->unsignedInteger('subject_id')->nullable();
             $table->jsonb('meta')->nullable();
             $table->timestamp('created_at')->useCurrent();
+
+            $table->index('user_id');
+            $table->index(['subject_type', 'subject_id']);
         });
     }
 

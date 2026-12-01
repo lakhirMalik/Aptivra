@@ -81,7 +81,7 @@ class CvDocumentController extends Controller
             ->where('user_id', $userId)
             ->get()
             ->each(function (CvDocument $old) use ($userId): void {
-                Storage::disk('local')->delete($old->storage_path);
+                $old->deleteStoredFile();
                 Audit::record('cv.replaced', $userId, $old);
                 $old->delete();
             });
@@ -123,7 +123,7 @@ class CvDocumentController extends Controller
     {
         abort_unless($cvDocument->user_id === $request->user()->id, 404);
 
-        Storage::disk('local')->delete($cvDocument->storage_path);
+        $cvDocument->deleteStoredFile();
         Audit::record('cv.deleted', $request->user()->id, $cvDocument);
         $cvDocument->delete();
 
