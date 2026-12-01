@@ -83,10 +83,6 @@ export default function Welcome() {
             <main className="flex-1">
                 <section className="border-b border-gray-200 bg-white py-16 sm:py-20">
                     <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-                        <span className="inline-block rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                            BSCS Final Year Project &bull; SZABIST
-                        </span>
-
                         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
                             Career Development &amp; Evidence-Based Recruitment
                         </h1>
@@ -280,18 +276,6 @@ export default function Welcome() {
                     </div>
                 </section>
             </main>
-
-            {/* Simple Student Footer */}
-            <footer className="border-t border-gray-200 bg-white py-6 text-center text-xs text-gray-500">
-                <p>
-                    &copy; 2026 Aptivra &bull; SZABIST University BSCS Final
-                    Year Project
-                </p>
-                <p className="mt-1">
-                    Developed for Career Development and Evidence-Based
-                    Candidate Evaluation
-                </p>
-            </footer>
         </div>
     );
 }

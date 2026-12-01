@@ -58,10 +58,6 @@ export default function PublicLayout({
             {/* Public Footer */}
             <footer className="border-t py-8 text-center text-xs text-muted-foreground">
                 <div className="mx-auto max-w-7xl space-y-1 px-4 sm:px-6 lg:px-8">
-                    <p>
-                        <strong>Aptivra</strong> &bull; Final Year Project
-                        &bull; SZABIST University Karachi Campus
-                    </p>
                     <p className="text-muted-foreground/80">
                         Evidence-Based Recruitment &amp; Career Preparation
                     </p>

@@ -168,7 +168,21 @@ class VacancyController extends Controller
         $isStaff = $user->memberships()->where('organization_id', $organization->id)->exists();
         abort_unless($isStaff || $user->is_admin, 403);
 
-        $vacancies = $organization->vacancies()->with(['jobFamily', 'versions'])->latest('id')->get();
+        // Include the title from the current version so the vacancies page can display it
+        $vacancies = $organization->vacancies()
+            ->with(['jobFamily', 'versions'])
+            ->latest('id')
+            ->get()
+            ->map(function (Vacancy $vacancy): array {
+                $current = $vacancy->versions->firstWhere('version', $vacancy->current_version);
+
+                return [
+                    'id' => $vacancy->id,
+                    'status' => $vacancy->status,
+                    'title' => $current?->title,
+                ];
+            });
+
         $jobFamilies = JobFamily::query()->get(['id', 'name', 'slug']);
 
         return Inertia::render('vacancies', [

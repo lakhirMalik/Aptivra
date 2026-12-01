@@ -42,11 +42,6 @@ export default function AuthLayout({
                 <div className="rounded-lg border border-gray-200 bg-white px-6 py-8 shadow-xs sm:px-10">
                     {children}
                 </div>
-
-                {/* Simple Footer Note */}
-                <p className="mt-4 text-center text-xs text-gray-500">
-                    &copy; 2026 Aptivra &bull; SZABIST Final Year Project
-                </p>
             </div>
         </div>
     );

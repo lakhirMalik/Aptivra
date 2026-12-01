@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Organization;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class OrganizationController extends Controller
 {
     // Register a new company organization
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         // Check that only employer accounts can register organizations
         abort_unless(
@@ -41,15 +42,25 @@ class OrganizationController extends Controller
             return $org;
         });
 
-        return response()->json($organization, 201);
+        // Return JSON for API/test requests, or redirect back for Inertia browser forms
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json($organization, 201);
+        }
+
+        return back();
     }
 
     // Approve an organization (admin only)
-    public function approve(Request $request, Organization $organization): JsonResponse
+    public function approve(Request $request, Organization $organization): JsonResponse|RedirectResponse
     {
         abort_unless($request->user()->is_admin, 403, 'Only administrators can approve organizations.');
         $organization->update(['status' => 'approved']);
 
-        return response()->json($organization);
+        // Return JSON for API/test requests, or redirect back for Inertia browser forms
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json($organization);
+        }
+
+        return back();
     }
 }
