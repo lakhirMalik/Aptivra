@@ -1,60 +1,61 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/password/confirm';
-import {
-    index as confirmOptions,
-    store as confirmStore,
-} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
-import PasskeyVerify from '@/components/passkey-verify';
+import { Head, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
+// Confirm Password Page
+// Shown before sensitive actions (like opening security settings) to double-check the user's password.
 export default function ConfirmPassword() {
+    const { data, setData, post, processing, errors, reset } = useForm({
+        password: '',
+    });
+
+    function handleSubmit(e: FormEvent) {
+        e.preventDefault();
+
+        post('/user/confirm-password', {
+            onSuccess: () => reset('password'),
+        });
+    }
+
     return (
         <>
             <Head title="Confirm password" />
 
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
-            />
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                    <label
+                        htmlFor="password"
+                        className="block text-sm font-medium text-gray-700"
+                    >
+                        Password
+                    </label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        value={data.password}
+                        onChange={(e) => setData('password', e.target.value)}
+                        required
+                        autoFocus
+                        autoComplete="current-password"
+                        placeholder="Enter your password"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                    />
+                    {errors.password && (
+                        <p className="mt-1 text-xs text-red-600">
+                            {errors.password}
+                        </p>
+                    )}
+                </div>
 
-            <Form {...store.form()} resetOnSuccess={['password']}>
-                {({ processing, errors }) => (
-                    <div className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                placeholder="Password"
-                                autoComplete="current-password"
-                                autoFocus
-                            />
-
-                            <InputError message={errors.password} />
-                        </div>
-
-                        <div className="flex items-center">
-                            <Button
-                                className="w-full"
-                                disabled={processing}
-                                data-test="confirm-password-button"
-                            >
-                                {processing && <Spinner />}
-                                Confirm password
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </Form>
+                <button
+                    type="submit"
+                    disabled={processing}
+                    data-test="confirm-password-button"
+                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                    {processing ? 'Checking...' : 'Confirm Password'}
+                </button>
+            </form>
         </>
     );
 }
@@ -62,5 +63,5 @@ export default function ConfirmPassword() {
 ConfirmPassword.layout = {
     title: 'Confirm password',
     description:
-        'This is a secure area of the application. Please confirm your password before continuing.',
+        'This is a secure area. Please confirm your password before continuing.',
 };

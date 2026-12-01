@@ -1,133 +1,118 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { useMemo, useState } from 'react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-    InputOTP,
-    InputOTPGroup,
-    InputOTPSlot,
-} from '@/components/ui/input-otp';
-import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
-import { store } from '@/routes/two-factor/login';
+import { Head, setLayoutProps, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 
+// Two-Factor Authentication Challenge Page
+// Shown during login if the user enabled 2FA on their account.
 export default function TwoFactorChallenge() {
-    const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
-    const [code, setCode] = useState<string>('');
+    const [useRecoveryCode, setUseRecoveryCode] = useState(false);
 
-    const authConfigContent = useMemo<{
-        title: string;
-        description: string;
-        toggleText: string;
-    }>(() => {
-        if (showRecoveryInput) {
-            return {
-                title: 'Recovery code',
-                description:
-                    'Please confirm access to your account by entering one of your emergency recovery codes.',
-                toggleText: 'login using an authentication code',
-            };
-        }
-
-        return {
-            title: 'Authentication code',
-            description:
-                'Enter the authentication code provided by your authenticator application.',
-            toggleText: 'login using a recovery code',
-        };
-    }, [showRecoveryInput]);
+    const { data, setData, post, processing, errors, clearErrors, reset } =
+        useForm({
+            code: '',
+            recovery_code: '',
+        });
 
     setLayoutProps({
-        title: authConfigContent.title,
-        description: authConfigContent.description,
+        title: useRecoveryCode ? 'Recovery code' : 'Two-factor code',
+        description: useRecoveryCode
+            ? 'Enter one of your backup recovery codes.'
+            : 'Enter the 6-digit code from your authenticator app.',
     });
 
-    const toggleRecoveryMode = (clearErrors: () => void): void => {
-        setShowRecoveryInput(!showRecoveryInput);
+    // Switch between 6-digit app code and backup recovery code
+    function toggleMode() {
+        setUseRecoveryCode(!useRecoveryCode);
         clearErrors();
-        setCode('');
-    };
+        reset();
+    }
+
+    function handleSubmit(e: FormEvent) {
+        e.preventDefault();
+        post('/two-factor-challenge');
+    }
 
     return (
         <>
             <Head title="Two-factor authentication" />
 
-            <div className="space-y-6">
-                <Form
-                    {...store.form()}
-                    className="space-y-4"
-                    resetOnError
-                    resetOnSuccess={!showRecoveryInput}
+            <form onSubmit={handleSubmit} className="space-y-4">
+                {useRecoveryCode ? (
+                    <div>
+                        <label
+                            htmlFor="recovery_code"
+                            className="block text-sm font-medium text-gray-700"
+                        >
+                            Recovery Code
+                        </label>
+                        <input
+                            id="recovery_code"
+                            name="recovery_code"
+                            type="text"
+                            value={data.recovery_code}
+                            onChange={(e) =>
+                                setData('recovery_code', e.target.value)
+                            }
+                            required
+                            autoFocus
+                            placeholder="Enter recovery code"
+                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        />
+                        {errors.recovery_code && (
+                            <p className="mt-1 text-xs text-red-600">
+                                {errors.recovery_code}
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <div>
+                        <label
+                            htmlFor="code"
+                            className="block text-sm font-medium text-gray-700"
+                        >
+                            Authentication Code
+                        </label>
+                        <input
+                            id="code"
+                            name="code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={data.code}
+                            onChange={(e) => setData('code', e.target.value)}
+                            required
+                            autoFocus
+                            placeholder="123456"
+                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-center text-base tracking-widest text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        />
+                        {errors.code && (
+                            <p className="mt-1 text-xs text-red-600">
+                                {errors.code}
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                    {({ errors, processing, clearErrors }) => (
-                        <>
-                            {showRecoveryInput ? (
-                                <>
-                                    <Input
-                                        name="recovery_code"
-                                        type="text"
-                                        placeholder="Enter recovery code"
-                                        autoFocus={showRecoveryInput}
-                                        required
-                                    />
-                                    <InputError
-                                        message={errors.recovery_code}
-                                    />
-                                </>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                                    <div className="flex w-full items-center justify-center">
-                                        <InputOTP
-                                            name="code"
-                                            maxLength={OTP_MAX_LENGTH}
-                                            value={code}
-                                            onChange={(value) => setCode(value)}
-                                            disabled={processing}
-                                            pattern={REGEXP_ONLY_DIGITS}
-                                            autoFocus
-                                        >
-                                            <InputOTPGroup>
-                                                {Array.from(
-                                                    { length: OTP_MAX_LENGTH },
-                                                    (_, index) => (
-                                                        <InputOTPSlot
-                                                            key={index}
-                                                            index={index}
-                                                        />
-                                                    ),
-                                                )}
-                                            </InputOTPGroup>
-                                        </InputOTP>
-                                    </div>
-                                    <InputError message={errors.code} />
-                                </div>
-                            )}
+                    {processing ? 'Verifying...' : 'Continue'}
+                </button>
 
-                            <Button
-                                type="submit"
-                                className="w-full"
-                                disabled={processing}
-                            >
-                                Continue
-                            </Button>
-
-                            <div className="text-center text-sm text-muted-foreground">
-                                <span>or you can </span>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                    onClick={() =>
-                                        toggleRecoveryMode(clearErrors)
-                                    }
-                                >
-                                    {authConfigContent.toggleText}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </div>
+                <div className="text-center">
+                    <button
+                        type="button"
+                        onClick={toggleMode}
+                        className="text-sm font-medium text-blue-600 hover:underline"
+                    >
+                        {useRecoveryCode
+                            ? 'Use authenticator code instead'
+                            : 'Use a recovery code instead'}
+                    </button>
+                </div>
+            </form>
         </>
     );
 }

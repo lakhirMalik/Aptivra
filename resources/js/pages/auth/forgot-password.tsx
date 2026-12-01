@@ -1,64 +1,77 @@
-// Components
-import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { login } from '@/routes';
-import { email } from '@/routes/password';
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 
+// Forgot Password Page
+// Lets a user enter their email address to receive a password reset link.
 export default function ForgotPassword({ status }: { status?: string }) {
+    const { data, setData, post, processing, errors } = useForm({
+        email: '',
+    });
+
+    // Send password reset request to Laravel (/forgot-password)
+    function handleSubmit(e: FormEvent) {
+        e.preventDefault();
+        post('/forgot-password');
+    }
+
     return (
         <>
             <Head title="Forgot password" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 rounded-md border border-green-200 bg-green-50 p-3 text-center text-sm text-green-700">
                     {status}
                 </div>
             )}
 
-            <div className="space-y-6">
-                <Form {...email.form()}>
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    autoComplete="off"
-                                    autoFocus
-                                    placeholder="email@example.com"
-                                />
-
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="my-6 flex items-center justify-start">
-                                <Button
-                                    className="w-full"
-                                    disabled={processing}
-                                    data-test="email-password-reset-link-button"
-                                >
-                                    {processing && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
-                                    )}
-                                    Email password reset link
-                                </Button>
-                            </div>
-                        </>
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                    <label
+                        htmlFor="email"
+                        className="block text-sm font-medium text-gray-700"
+                    >
+                        Email Address
+                    </label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        value={data.email}
+                        onChange={(e) => setData('email', e.target.value)}
+                        required
+                        autoFocus
+                        autoComplete="off"
+                        placeholder="yourname@gmail.com"
+                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                    />
+                    {errors.email && (
+                        <p className="mt-1 text-xs text-red-600">
+                            {errors.email}
+                        </p>
                     )}
-                </Form>
-
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Or, return to</span>
-                    <TextLink href={login()}>log in</TextLink>
                 </div>
-            </div>
+
+                <button
+                    type="submit"
+                    disabled={processing}
+                    data-test="email-password-reset-link-button"
+                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                    {processing
+                        ? 'Sending link...'
+                        : 'Email Password Reset Link'}
+                </button>
+
+                <p className="text-center text-sm text-gray-600">
+                    Remembered your password?{' '}
+                    <Link
+                        href="/login"
+                        className="font-medium text-blue-600 hover:underline"
+                    >
+                        Log in
+                    </Link>
+                </p>
+            </form>
         </>
     );
 }
