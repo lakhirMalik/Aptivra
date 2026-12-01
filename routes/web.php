@@ -13,10 +13,6 @@ Route::inertia('/', 'welcome')->name('home');
 Route::get('jobs', [VacancyController::class, 'publicIndex'])->name('jobs.index');
 Route::get('jobs/{vacancy}', [VacancyController::class, 'publicShow'])->name('jobs.show');
 
-// Prototypes for reference
-Route::inertia('/prototype/candidate', 'prototype/candidate');
-Route::inertia('/prototype/employer', 'prototype/employer');
-
 // Protected routes (user must be logged in and email verified)
 Route::middleware(['auth', 'verified'])->group(function () {
     // User dashboard
