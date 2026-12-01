@@ -1,281 +1,414 @@
-import { Head, router } from '@inertiajs/react';
-import { PageHeader } from '@/components/page-header';
-import { Plus, X } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft, Briefcase, Plus, X } from 'lucide-react';
 import { useState } from 'react';
-import { StatusBadge } from '@/components/status-badge';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { send } from '@/lib/api';
+import type { FormEvent } from 'react';
 
-type Criterion = { text: string; type: 'required' | 'preferred' };
-type Vacancy = { id: number; status: string; title: string | null };
+type Criterion = {
+    text: string;
+    type: 'required' | 'preferred';
+};
 
-const emptyCriterion = (): Criterion => ({ text: '', type: 'required' });
+type VacancyItem = {
+    id: number;
+    status: string;
+    title: string | null;
+};
 
+type Props = {
+    organization: {
+        id: number;
+        name: string;
+        status?: string;
+    };
+    jobFamilies: {
+        id: number;
+        name: string;
+    }[];
+    vacancies: VacancyItem[];
+};
+
+// Read Laravel's XSRF-TOKEN cookie so fetch() requests pass CSRF validation
+function getCsrfToken(): string {
+    const cookie = document.cookie
+        .split('; ')
+        .find((row) => row.startsWith('XSRF-TOKEN='));
+
+    return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
+}
+
+// Employer Vacancies Management Page
+// Allows organization owners/recruiters to create draft vacancies with required/preferred skills,
+// publish them to the public job board, or close active vacancies.
 export default function Vacancies({
     organization,
     jobFamilies,
     vacancies,
-}: {
-    organization: { id: number; name: string };
-    jobFamilies: { id: number; name: string }[];
-    vacancies: Vacancy[];
-}) {
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
+}: Props) {
+    const [jobTitle, setJobTitle] = useState('');
+    const [jobDescription, setJobDescription] = useState('');
     const [jobFamilyId, setJobFamilyId] = useState(
         String(jobFamilies[0]?.id ?? ''),
     );
-    const [criteria, setCriteria] = useState<Criterion[]>([emptyCriterion()]);
-    const [error, setError] = useState('');
+    const [criteriaList, setCriteriaList] = useState<Criterion[]>([
+        { text: '', type: 'required' },
+    ]);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
 
-    function setCriterion(i: number, change: Partial<Criterion>) {
-        setCriteria(
-            criteria.map((c, n) => (n === i ? { ...c, ...change } : c)),
+    // Update text or type ('required' / 'preferred') for one skill row
+    function updateCriterion(index: number, changes: Partial<Criterion>) {
+        setCriteriaList(
+            criteriaList.map((item, i) =>
+                i === index ? { ...item, ...changes } : item,
+            ),
         );
     }
 
-    async function run(action: () => Promise<void>) {
-        setError('');
+    // Add a new blank skill requirement row
+    function addCriterionRow() {
+        setCriteriaList([...criteriaList, { text: '', type: 'required' }]);
+    }
+
+    // Remove a skill requirement row (keep at least 1 row)
+    function removeCriterionRow(index: number) {
+        if (criteriaList.length <= 1) return;
+        setCriteriaList(criteriaList.filter((_, i) => i !== index));
+    }
+
+    // Helper function to send POST requests and reload Inertia props on success
+    async function sendRequest(url: string, body?: unknown) {
+        setErrorMessage('');
+        setIsSaving(true);
+
         try {
-            await action();
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+                body: body === undefined ? undefined : JSON.stringify(body),
+            });
+
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                setErrorMessage(
+                    data.message || 'Request failed. Please check your inputs.',
+                );
+                return false;
+            }
+
+            // Reload the page data from Laravel so the vacancy list updates
             router.reload();
-        } catch (e) {
-            setError((e as Error).message);
+            return true;
+        } catch {
+            setErrorMessage('Network error. Please try again.');
+            return false;
+        } finally {
+            setIsSaving(false);
         }
     }
 
-    const create = () =>
-        run(async () => {
-            await send(`/organizations/${organization.id}/vacancies`, 'POST', {
+    // Submit the New Vacancy form to save as draft
+    async function handleCreateVacancy(e: FormEvent) {
+        e.preventDefault();
+
+        const ok = await sendRequest(
+            `/organizations/${organization.id}/vacancies`,
+            {
                 job_family_id: Number(jobFamilyId),
-                title,
-                description,
-                criteria,
-            });
-            setTitle('');
-            setDescription('');
-            setCriteria([emptyCriterion()]);
-        });
+                title: jobTitle,
+                description: jobDescription,
+                criteria: criteriaList,
+            },
+        );
+
+        if (ok) {
+            setJobTitle('');
+            setJobDescription('');
+            setCriteriaList([{ text: '', type: 'required' }]);
+        }
+    }
+
+    // Publish a draft vacancy so candidates can see it on /jobs
+    function handlePublish(vacancyId: number) {
+        void sendRequest(`/vacancies/${vacancyId}/publish`);
+    }
+
+    // Close an open vacancy
+    function handleClose(vacancyId: number) {
+        void sendRequest(`/vacancies/${vacancyId}/close`);
+    }
 
     return (
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6">
-            <Head title="Vacancies" />
-            <PageHeader
-                title={organization.name}
-                description="Create vacancies and publish them when ready."
-            />
+        <>
+            <Head title={`Vacancies - ${organization.name}`} />
 
-            <div className="grid gap-6 lg:grid-cols-5">
-                <Card className="lg:col-span-3">
-                    <CardHeader>
-                        <CardTitle>New vacancy</CardTitle>
-                        <CardDescription>
-                            Each save creates a new version of the requirements.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-5">
-                        <div className="space-y-2">
-                            <Label htmlFor="title">Title</Label>
-                            <Input
-                                id="title"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="Junior React Developer"
-                            />
+            <div className="mx-auto max-w-5xl space-y-6">
+                {/* Page Header */}
+                <div className="flex flex-col gap-2 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold text-gray-900">
+                            {organization.name} &mdash; Vacancies
+                        </h1>
+                        <p className="text-sm text-gray-600">
+                            Create draft job vacancies, define required or
+                            preferred criteria, and publish when ready.
+                        </p>
+                    </div>
+
+                    <Link
+                        href="/workspace"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline"
+                    >
+                        <ArrowLeft className="size-4" /> Back to Workspace
+                    </Link>
+                </div>
+
+                {/* Error Message Box */}
+                {errorMessage && (
+                    <div
+                        role="alert"
+                        className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                    >
+                        {errorMessage}
+                    </div>
+                )}
+
+                <div className="grid gap-6 lg:grid-cols-5">
+                    {/* Left Column: Create New Vacancy Form */}
+                    <form
+                        onSubmit={handleCreateVacancy}
+                        className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-xs lg:col-span-3"
+                    >
+                        <div className="border-b border-gray-100 pb-3">
+                            <h2 className="text-lg font-bold text-gray-900">
+                                Create New Vacancy
+                            </h2>
+                            <p className="text-xs text-gray-500">
+                                Saved as a draft first so you can review before
+                                publishing.
+                            </p>
                         </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
-                            <textarea
-                                id="description"
-                                rows={4}
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="What will this person work on?"
-                                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label>Job family</Label>
-                            <Select
-                                value={jobFamilyId}
-                                onValueChange={setJobFamilyId}
+                        {/* Job Title */}
+                        <div>
+                            <label
+                                htmlFor="job-title"
+                                className="block text-sm font-medium text-gray-700"
                             >
-                                <SelectTrigger className="w-full">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {jobFamilies.map((f) => (
-                                        <SelectItem
-                                            key={f.id}
-                                            value={String(f.id)}
-                                        >
-                                            {f.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                                Job Title
+                            </label>
+                            <input
+                                id="job-title"
+                                type="text"
+                                required
+                                value={jobTitle}
+                                onChange={(e) => setJobTitle(e.target.value)}
+                                placeholder="e.g. Junior Frontend Developer"
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                            />
                         </div>
 
+                        {/* Job Description */}
+                        <div>
+                            <label
+                                htmlFor="job-description"
+                                className="block text-sm font-medium text-gray-700"
+                            >
+                                Description
+                            </label>
+                            <textarea
+                                id="job-description"
+                                rows={4}
+                                required
+                                value={jobDescription}
+                                onChange={(e) =>
+                                    setJobDescription(e.target.value)
+                                }
+                                placeholder="Describe the responsibilities of this role..."
+                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                            />
+                        </div>
+
+                        {/* Role Family Select */}
+                        <div>
+                            <label
+                                htmlFor="job-family"
+                                className="block text-sm font-medium text-gray-700"
+                            >
+                                Role Family
+                            </label>
+                            <select
+                                id="job-family"
+                                value={jobFamilyId}
+                                onChange={(e) => setJobFamilyId(e.target.value)}
+                                className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                            >
+                                {jobFamilies.map((family) => (
+                                    <option key={family.id} value={family.id}>
+                                        {family.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/* Skill Requirements List */}
                         <div className="space-y-2">
-                            <Label>Requirements</Label>
-                            {criteria.map((c, i) => (
+                            <label className="block text-sm font-medium text-gray-700">
+                                Requirements / Criteria
+                            </label>
+
+                            {criteriaList.map((item, index) => (
                                 <div
-                                    key={i}
-                                    className="flex flex-wrap gap-2 sm:flex-nowrap"
+                                    key={index}
+                                    className="flex flex-wrap items-center gap-2 sm:flex-nowrap"
                                 >
-                                    <Input
-                                        value={c.text}
+                                    <input
+                                        type="text"
+                                        required
+                                        value={item.text}
                                         onChange={(e) =>
-                                            setCriterion(i, {
+                                            updateCriterion(index, {
                                                 text: e.target.value,
                                             })
                                         }
                                         placeholder="e.g. React and TypeScript"
+                                        className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
                                     />
-                                    <Select
-                                        value={c.type}
-                                        onValueChange={(v) =>
-                                            setCriterion(i, {
-                                                type: v as Criterion['type'],
+
+                                    <select
+                                        value={item.type}
+                                        onChange={(e) =>
+                                            updateCriterion(index, {
+                                                type: e.target
+                                                    .value as Criterion['type'],
                                             })
                                         }
+                                        className="w-36 shrink-0 rounded-md border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
                                     >
-                                        <SelectTrigger className="w-36 shrink-0">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="required">
-                                                Required
-                                            </SelectItem>
-                                            <SelectItem value="preferred">
-                                                Preferred
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <Button
+                                        <option value="required">
+                                            Required
+                                        </option>
+                                        <option value="preferred">
+                                            Preferred
+                                        </option>
+                                    </select>
+
+                                    <button
                                         type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        disabled={criteria.length === 1}
                                         onClick={() =>
-                                            setCriteria(
-                                                criteria.filter(
-                                                    (_, n) => n !== i,
-                                                ),
-                                            )
+                                            removeCriterionRow(index)
                                         }
+                                        disabled={criteriaList.length === 1}
+                                        aria-label="Remove requirement"
+                                        className="rounded-md border border-gray-300 p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-40"
                                     >
                                         <X className="size-4" />
-                                    </Button>
+                                    </button>
                                 </div>
                             ))}
-                            <Button
+
+                            <button
                                 type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                    setCriteria([...criteria, emptyCriterion()])
-                                }
+                                onClick={addCriterionRow}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
                             >
-                                <Plus className="size-4" /> Add requirement
-                            </Button>
+                                <Plus className="size-3.5" /> Add Requirement
+                            </button>
                         </div>
 
-                        {error && (
-                            <p className="text-sm text-destructive">{error}</p>
-                        )}
-                    </CardContent>
-                    <CardFooter>
-                        <Button onClick={create}>Save as draft</Button>
-                    </CardFooter>
-                </Card>
-
-                <Card className="h-fit lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Vacancies</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                        {vacancies.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                No vacancies yet.
-                            </p>
-                        )}
-                        {vacancies.map((v) => (
-                            <div
-                                key={v.id}
-                                className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                        <div className="border-t border-gray-100 pt-4">
+                            <button
+                                type="submit"
+                                disabled={isSaving}
+                                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                             >
-                                <div className="min-w-0">
-                                    <p className="truncate font-medium">
-                                        {v.title}
-                                    </p>
-                                    <StatusBadge
-                                        status={v.status}
-                                        className="mt-1"
-                                    />
-                                </div>
-                                {v.status === 'draft' && (
-                                    <Button
-                                        size="sm"
-                                        onClick={() =>
-                                            run(() =>
-                                                send(
-                                                    `/vacancies/${v.id}/publish`,
-                                                    'POST',
-                                                ),
-                                            )
-                                        }
+                                {isSaving ? 'Saving...' : 'Save as Draft'}
+                            </button>
+                        </div>
+                    </form>
+
+                    {/* Right Column: Posted Vacancies List */}
+                    <div className="h-fit rounded-lg border border-gray-200 bg-white p-6 shadow-xs lg:col-span-2">
+                        <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                            <Briefcase className="size-5 text-blue-600" />
+                            <h2 className="text-lg font-bold text-gray-900">
+                                Company Vacancies
+                            </h2>
+                        </div>
+
+                        {vacancies.length === 0 ? (
+                            <p className="mt-4 text-sm text-gray-500">
+                                No vacancies created yet.
+                            </p>
+                        ) : (
+                            <div className="mt-4 divide-y divide-gray-100">
+                                {vacancies.map((vacancy) => (
+                                    <div
+                                        key={vacancy.id}
+                                        className="flex items-center justify-between gap-3 py-3"
                                     >
-                                        Publish
-                                    </Button>
-                                )}
-                                {v.status === 'open' && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                            run(() =>
-                                                send(
-                                                    `/vacancies/${v.id}/close`,
-                                                    'POST',
-                                                ),
-                                            )
-                                        }
-                                    >
-                                        Close
-                                    </Button>
-                                )}
+                                        <div className="min-w-0">
+                                            <p className="truncate font-semibold text-gray-900">
+                                                {vacancy.title ||
+                                                    'Untitled Vacancy'}
+                                            </p>
+                                            <span
+                                                className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                                                    vacancy.status === 'open'
+                                                        ? 'bg-green-100 text-green-800'
+                                                        : vacancy.status ===
+                                                            'closed'
+                                                          ? 'bg-gray-200 text-gray-700'
+                                                          : 'bg-yellow-100 text-yellow-800'
+                                                }`}
+                                            >
+                                                {vacancy.status}
+                                            </span>
+                                        </div>
+
+                                        {vacancy.status === 'draft' && (
+                                            <button
+                                                type="button"
+                                                disabled={isSaving}
+                                                onClick={() =>
+                                                    handlePublish(vacancy.id)
+                                                }
+                                                className="shrink-0 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                                            >
+                                                Publish
+                                            </button>
+                                        )}
+
+                                        {vacancy.status === 'open' && (
+                                            <button
+                                                type="button"
+                                                disabled={isSaving}
+                                                onClick={() =>
+                                                    handleClose(vacancy.id)
+                                                }
+                                                className="shrink-0 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                                            >
+                                                Close
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
                             </div>
-                        ))}
-                    </CardContent>
-                </Card>
+                        )}
+                    </div>
+                </div>
             </div>
-        </div>
+        </>
     );
 }
 
 Vacancies.layout = {
     breadcrumbs: [
-        { title: 'Employer workspace', href: '/workspace' },
-        { title: 'Vacancies', href: '/workspace' },
+        { title: 'Dashboard', href: '/dashboard' },
+        { title: 'Employer Workspace', href: '/workspace' },
+        { title: 'Vacancies', href: '#' },
     ],
 };
