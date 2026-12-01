@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, BookOpen, CheckCircle, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
 
 // Types for the preparation data passed from PreparationController
 interface Question {
@@ -72,15 +71,10 @@ export default function Preparation({ practiceTracks }: Props) {
     ).length;
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'Dashboard', href: '/dashboard' },
-                { title: 'Career Preparation', href: '/preparation' },
-            ]}
-        >
+        <>
             <Head title="Career Preparation - Aptivra" />
 
-            <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+            <div className="mx-auto max-w-5xl space-y-6">
                 {/* Header Section */}
                 <div className="flex flex-col gap-2 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -311,6 +305,13 @@ export default function Preparation({ practiceTracks }: Props) {
                     </div>
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+Preparation.layout = {
+    breadcrumbs: [
+        { title: 'Dashboard', href: '/dashboard' },
+        { title: 'Career Preparation', href: '/preparation' },
+    ],
+};

@@ -8,7 +8,6 @@ import {
     FileText,
     UploadCloud,
 } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
 
 // Types for data supplied by DashboardController
 type Org = {
@@ -74,16 +73,7 @@ export default function Dashboard({
     const userName = auth.user.name;
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                {
-                    title: isEmployer
-                        ? 'Employer Dashboard'
-                        : 'Candidate Dashboard',
-                    href: '/dashboard',
-                },
-            ]}
-        >
+        <>
             <Head
                 title={
                     isEmployer
@@ -92,7 +82,7 @@ export default function Dashboard({
                 }
             />
 
-            <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+            <div className="mx-auto max-w-5xl space-y-6">
                 {/* Header Section */}
                 <div className="flex flex-col gap-2 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -333,6 +323,10 @@ export default function Dashboard({
                     </div>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+Dashboard.layout = {
+    breadcrumbs: [{ title: 'Dashboard', href: '/dashboard' }],
+};

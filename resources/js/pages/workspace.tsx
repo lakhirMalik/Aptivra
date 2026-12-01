@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import AppLayout from '@/layouts/app-layout';
 
 // Types for Employer Workspace data
 interface OrganizationItem {
@@ -82,15 +81,10 @@ export default function Workspace({ organizations, pending, isAdmin }: Props) {
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'Dashboard', href: '/dashboard' },
-                { title: 'Employer Workspace', href: '/workspace' },
-            ]}
-        >
+        <>
             <Head title="Employer Workspace - Aptivra" />
 
-            <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
+            <div className="mx-auto max-w-5xl space-y-6">
                 {/* Header */}
                 <div className="border-b border-gray-200 pb-4">
                     <h1 className="text-2xl font-bold text-gray-900">
@@ -260,6 +254,13 @@ export default function Workspace({ organizations, pending, isAdmin }: Props) {
                     </div>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+Workspace.layout = {
+    breadcrumbs: [
+        { title: 'Dashboard', href: '/dashboard' },
+        { title: 'Employer Workspace', href: '/workspace' },
+    ],
+};

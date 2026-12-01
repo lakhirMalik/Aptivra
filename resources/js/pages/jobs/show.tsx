@@ -8,8 +8,6 @@ import {
     Sparkles,
     User as UserIcon,
 } from 'lucide-react';
-import AppLogo from '@/components/app-logo';
-import { dashboard, login, register } from '@/routes';
 
 // Type definitions for criteria and vacancy details
 interface Criterion {
@@ -69,53 +67,19 @@ export default function JobShow({ vacancy }: Props) {
     );
 
     return (
-        <div className="min-h-screen bg-gray-50 font-sans text-gray-900">
+        <>
             <Head title={`${vacancy.title} - Aptivra`} />
 
-            {/* Top Navigation */}
-            <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
-                <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-                    <Link href="/" className="flex items-center gap-2">
-                        <AppLogo />
+            <div className="mx-auto max-w-5xl space-y-4">
+                <div>
+                    <Link
+                        href="/jobs"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline"
+                    >
+                        <ArrowLeft className="size-4" /> Back to all jobs
                     </Link>
-
-                    <div className="flex items-center gap-3">
-                        <Link
-                            href="/jobs"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-blue-600"
-                        >
-                            <ArrowLeft className="size-3.5" /> All Jobs
-                        </Link>
-
-                        {auth.user ? (
-                            <Link
-                                href={dashboard()}
-                                className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                            >
-                                Back to {isEmployer ? 'Workspace' : 'Dashboard'}
-                            </Link>
-                        ) : (
-                            <div className="flex items-center gap-2">
-                                <Link
-                                    href={login()}
-                                    className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                    Log in
-                                </Link>
-                                <Link
-                                    href={register()}
-                                    className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                                >
-                                    Register
-                                </Link>
-                            </div>
-                        )}
-                    </div>
                 </div>
-            </header>
 
-            {/* Main Content Area */}
-            <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
                 <div className="grid gap-6 lg:grid-cols-3">
                     {/* Left Column (2 Cols): Job Details & Criteria */}
                     <div className="space-y-6 lg:col-span-2">
@@ -235,7 +199,7 @@ export default function JobShow({ vacancy }: Props) {
                                             account to submit an application.
                                         </p>
                                         <Link
-                                            href={login()}
+                                            href="/login"
                                             className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
                                         >
                                             <LogIn className="size-4" /> Log in
@@ -297,7 +261,14 @@ export default function JobShow({ vacancy }: Props) {
                         )}
                     </div>
                 </div>
-            </main>
-        </div>
+            </div>
+        </>
     );
 }
+
+JobShow.layout = {
+    breadcrumbs: [
+        { title: 'Browse Jobs', href: '/jobs' },
+        { title: 'Vacancy Details', href: '#' },
+    ],
+};

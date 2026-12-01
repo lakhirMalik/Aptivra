@@ -1,7 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Briefcase, Building2 } from 'lucide-react';
-import AppLogo from '@/components/app-logo';
-import { dashboard, login, register } from '@/routes';
 
 // Type definitions for job vacancies
 interface VacancyItem {
@@ -54,51 +52,11 @@ export default function JobsIndex({
         };
     }>().props;
 
-    const isEmployer = Boolean(
-        auth.user?.is_employer || auth.user?.account_type === 'employer',
-    );
-
     return (
-        <div className="min-h-screen bg-gray-50 font-sans text-gray-900">
+        <>
             <Head title="Browse Vacancies - Aptivra" />
 
-            {/* Top Navigation Bar */}
-            <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
-                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-                    <Link href="/" className="flex items-center gap-2">
-                        <AppLogo />
-                    </Link>
-
-                    <div className="flex items-center gap-3">
-                        {auth.user ? (
-                            <Link
-                                href={dashboard()}
-                                className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
-                            >
-                                Back to {isEmployer ? 'Workspace' : 'Dashboard'}
-                            </Link>
-                        ) : (
-                            <div className="flex items-center gap-2">
-                                <Link
-                                    href={login()}
-                                    className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                    Log in
-                                </Link>
-                                <Link
-                                    href={register()}
-                                    className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                                >
-                                    Register
-                                </Link>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </header>
-
-            {/* Main Content */}
-            <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+            <div className="mx-auto max-w-6xl space-y-6">
                 {/* Header & Back Link */}
                 <div className="flex flex-col gap-2 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -235,7 +193,11 @@ export default function JobsIndex({
                         ))}
                     </div>
                 )}
-            </main>
-        </div>
+            </div>
+        </>
     );
 }
+
+JobsIndex.layout = {
+    breadcrumbs: [{ title: 'Browse Jobs', href: '/jobs' }],
+};
