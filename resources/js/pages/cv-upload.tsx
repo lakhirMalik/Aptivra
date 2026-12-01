@@ -1,29 +1,16 @@
 import { Head } from '@inertiajs/react';
 import {
-    CheckCircle2,
+    Clock,
     FileText,
-    Loader2,
     Lock,
     ShieldCheck,
-    Timer,
     Trash2,
     UploadCloud,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import type { DragEvent } from 'react';
-import { PageHeader } from '@/components/page-header';
-import { StatusBadge } from '@/components/status-badge';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { getJson, remove, uploadFile } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 
-type Doc = {
+type CvFile = {
     id: number;
     original_name: string;
     status: string;
@@ -31,310 +18,350 @@ type Doc = {
     expires_at: string;
 };
 
-const MAX_MB = 5;
-const WAITING = ['quarantined', 'scanning'];
+// Read Laravel's XSRF-TOKEN cookie so fetch() POST/DELETE requests pass CSRF protection
+function getCsrfToken(): string {
+    const cookie = document.cookie
+        .split('; ')
+        .find((row) => row.startsWith('XSRF-TOKEN='));
 
-const formatDateTime = (iso: string) =>
-    new Date(iso).toLocaleString(undefined, {
+    return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
+}
+
+// Format date string for easy reading
+function formatDateTime(iso: string): string {
+    return new Date(iso).toLocaleString(undefined, {
         day: 'numeric',
         month: 'short',
         hour: 'numeric',
         minute: '2-digit',
     });
+}
 
-export default function CvUpload({ current }: { current: Doc | null }) {
-    const [doc, setDoc] = useState<Doc | null>(current);
-    const [progress, setProgress] = useState<number | null>(null);
-    const [error, setError] = useState('');
-    const [dragging, setDragging] = useState(false);
-    const [removing, setRemoving] = useState(false);
-    const input = useRef<HTMLInputElement>(null);
+// CV Upload Page (Candidates Only)
+// Allows candidates to upload a PDF/DOCX CV, watch the background safety scan, and delete it anytime.
+export default function CvUpload({ current }: { current: CvFile | null }) {
+    const [cvFile, setCvFile] = useState<CvFile | null>(current);
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
 
+    // While the CV is still being scanned in the background, check status every 2 seconds
     useEffect(() => {
-        if (!doc || !WAITING.includes(doc.status)) {
+        if (
+            !cvFile ||
+            (cvFile.status !== 'quarantined' && cvFile.status !== 'scanning')
+        ) {
             return;
         }
 
         const timer = setInterval(async () => {
             try {
-                setDoc(await getJson<Doc>(`/cv-documents/${doc.id}`));
-            } catch (e) {
-                setError((e as Error).message);
-                setDoc(null);
+                const res = await fetch(`/cv-documents/${cvFile.id}`, {
+                    headers: { Accept: 'application/json' },
+                });
+
+                if (!res.ok) {
+                    setErrorMessage('This CV is no longer available.');
+                    setCvFile(null);
+                    return;
+                }
+
+                const updated: CvFile = await res.json();
+                setCvFile(updated);
+            } catch {
+                setErrorMessage('Could not check CV scan status.');
             }
         }, 2000);
 
         return () => clearInterval(timer);
-    }, [doc]);
+    }, [cvFile]);
 
-    async function upload(file: File | undefined) {
-        if (!file) {
-            return;
-        }
-
-        const extension = file.name.split('.').pop()?.toLowerCase();
-
-        if (extension !== 'pdf' && extension !== 'docx') {
-            setError('Only PDF and DOCX files are supported.');
-
-            return;
-        }
-
-        if (file.size > MAX_MB * 1024 * 1024) {
-            setError(`The file is larger than ${MAX_MB} MB.`);
-
-            return;
-        }
-
-        setError('');
-        setProgress(0);
-
-        try {
-            setDoc(await uploadFile<Doc>('/cv-documents', file, setProgress));
-        } catch (e) {
-            setError((e as Error).message);
-        } finally {
-            setProgress(null);
-        }
-    }
-
-    async function discard() {
-        if (!doc) {
-            return;
-        }
-
-        setRemoving(true);
-        setError('');
-
-        try {
-            await remove(`/cv-documents/${doc.id}`);
-            setDoc(null);
-        } catch (e) {
-            setError((e as Error).message);
-        } finally {
-            setRemoving(false);
-        }
-    }
-
-    function onDrop(e: DragEvent<HTMLDivElement>) {
+    // Upload the selected PDF or DOCX file to Laravel (/cv-documents)
+    async function handleUpload(e: FormEvent) {
         e.preventDefault();
-        setDragging(false);
-        void upload(e.dataTransfer.files[0]);
+        if (!selectedFile) {
+            setErrorMessage('Please choose a PDF or DOCX file first.');
+            return;
+        }
+
+        // Check file extension on the frontend before uploading
+        const ext = selectedFile.name.split('.').pop()?.toLowerCase();
+        if (ext !== 'pdf' && ext !== 'docx') {
+            setErrorMessage('Only PDF and DOCX files are allowed.');
+            return;
+        }
+
+        // Check max size (5 MB)
+        if (selectedFile.size > 5 * 1024 * 1024) {
+            setErrorMessage('File size must be 5 MB or smaller.');
+            return;
+        }
+
+        setErrorMessage('');
+        setIsUploading(true);
+
+        try {
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            const res = await fetch('/cv-documents', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+                body: formData,
+            });
+
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                const msg =
+                    data.errors?.file?.[0] ||
+                    data.message ||
+                    'Could not upload CV.';
+                setErrorMessage(msg);
+                return;
+            }
+
+            setCvFile(data as CvFile);
+            setSelectedFile(null);
+        } catch {
+            setErrorMessage('Network error while uploading file.');
+        } finally {
+            setIsUploading(false);
+        }
     }
 
-    const uploading = progress !== null;
+    // Delete the uploaded CV immediately from disk and database
+    async function handleDelete() {
+        if (!cvFile) return;
+
+        setIsDeleting(true);
+        setErrorMessage('');
+
+        try {
+            const res = await fetch(`/cv-documents/${cvFile.id}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+            });
+
+            if (!res.ok && res.status !== 404) {
+                setErrorMessage('Could not delete CV.');
+                return;
+            }
+
+            setCvFile(null);
+        } catch {
+            setErrorMessage('Network error while deleting CV.');
+        } finally {
+            setIsDeleting(false);
+        }
+    }
 
     return (
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
-            <Head title="CV upload" />
-            <PageHeader
-                title="CV upload"
-                description="Upload your CV for a private safety scan. Analysis against a role is added in the next release."
-            />
+        <>
+            <Head title="My CV & Safety Scan" />
 
-            {error && (
-                <p
-                    role="alert"
-                    className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-                >
-                    {error}
-                </p>
-            )}
+            <div className="mx-auto max-w-5xl space-y-6">
+                {/* Page Header */}
+                <div className="border-b border-gray-200 pb-4">
+                    <h1 className="text-2xl font-bold text-gray-900">
+                        My CV &amp; Safety Scan
+                    </h1>
+                    <p className="mt-1 text-sm text-gray-600">
+                        Upload your PDF or DOCX CV for a private safety check.
+                        Files expire automatically after 24 hours.
+                    </p>
+                </div>
 
-            <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
-                <Card className="min-w-0 shadow-xs lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>{doc ? 'Your CV' : 'Upload a CV'}</CardTitle>
-                        <CardDescription>
-                            PDF or DOCX, up to {MAX_MB} MB.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {!doc ? (
-                            <div
-                                onDragOver={(e) => {
-                                    e.preventDefault();
-                                    setDragging(true);
-                                }}
-                                onDragLeave={() => setDragging(false)}
-                                onDrop={onDrop}
-                                className={`flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
-                                    dragging ? 'border-primary bg-accent' : ''
-                                }`}
-                            >
-                                <div className="rounded-full bg-accent p-3 text-accent-foreground">
-                                    <UploadCloud
-                                        className="size-6"
-                                        aria-hidden="true"
+                {/* Error Alert Box */}
+                {errorMessage && (
+                    <div
+                        role="alert"
+                        className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                    >
+                        {errorMessage}
+                    </div>
+                )}
+
+                <div className="grid gap-6 lg:grid-cols-3">
+                    {/* Left Column: Upload Form or Current CV Status */}
+                    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs lg:col-span-2">
+                        {!cvFile ? (
+                            <form onSubmit={handleUpload} className="space-y-4">
+                                <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                                    <UploadCloud className="size-5 text-blue-600" />
+                                    <h2 className="text-lg font-bold text-gray-900">
+                                        Upload Your CV
+                                    </h2>
+                                </div>
+
+                                <p className="text-sm text-gray-600">
+                                    Accepted formats: <strong>PDF</strong> or{' '}
+                                    <strong>DOCX</strong> (max 5 MB, no macros).
+                                </p>
+
+                                <div>
+                                    <label
+                                        htmlFor="cv-file"
+                                        className="block text-sm font-medium text-gray-700"
+                                    >
+                                        Choose CV File
+                                    </label>
+                                    <input
+                                        id="cv-file"
+                                        type="file"
+                                        accept=".pdf,.docx"
+                                        onChange={(e) => {
+                                            setSelectedFile(
+                                                e.target.files?.[0] ?? null,
+                                            );
+                                            setErrorMessage('');
+                                        }}
+                                        className="mt-2 block w-full rounded-md border border-gray-300 bg-gray-50 p-2 text-sm text-gray-700"
                                     />
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="font-medium">
-                                        Drag your CV here
-                                    </p>
-                                    <p className="text-sm text-muted-foreground">
-                                        or choose a file from your computer
-                                    </p>
-                                </div>
-                                <input
-                                    ref={input}
-                                    id="cv-file"
-                                    type="file"
-                                    accept=".pdf,.docx"
-                                    className="sr-only"
-                                    aria-label="Choose a CV file"
-                                    onChange={(e) => {
-                                        void upload(e.target.files?.[0]);
-                                        e.target.value = '';
-                                    }}
-                                />
-                                <Button
-                                    disabled={uploading}
-                                    onClick={() => input.current?.click()}
+
+                                <button
+                                    type="submit"
+                                    disabled={isUploading || !selectedFile}
+                                    className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                                 >
-                                    {uploading && (
-                                        <Loader2
-                                            className="size-4 animate-spin"
-                                            aria-hidden="true"
-                                        />
-                                    )}
-                                    {uploading
-                                        ? `Uploading ${progress}%`
-                                        : 'Choose file'}
-                                </Button>
-                                {uploading && (
-                                    <div
-                                        role="progressbar"
-                                        aria-valuemin={0}
-                                        aria-valuemax={100}
-                                        aria-valuenow={progress}
-                                        className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted"
+                                    <UploadCloud className="size-4" />
+                                    {isUploading ? 'Uploading...' : 'Upload CV'}
+                                </button>
+                            </form>
+                        ) : (
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                                    <h2 className="text-lg font-bold text-gray-900">
+                                        Uploaded CV
+                                    </h2>
+                                    <span
+                                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${
+                                            cvFile.status === 'clean'
+                                                ? 'bg-green-100 text-green-800'
+                                                : cvFile.status ===
+                                                        'infected' ||
+                                                    cvFile.status ===
+                                                        'scan_unavailable'
+                                                  ? 'bg-red-100 text-red-800'
+                                                  : 'bg-yellow-100 text-yellow-800'
+                                        }`}
                                     >
-                                        <div
-                                            className="h-full bg-primary transition-all"
-                                            style={{ width: `${progress}%` }}
-                                        />
+                                        {cvFile.status}
+                                    </span>
+                                </div>
+
+                                <div className="flex flex-col gap-3 rounded-md border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <FileText className="size-5 shrink-0 text-blue-600" />
+                                        <div className="min-w-0">
+                                            <p className="truncate font-semibold text-gray-900">
+                                                {cvFile.original_name}
+                                            </p>
+                                            <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
+                                                <Clock className="size-3.5" />
+                                                Auto-deletes on{' '}
+                                                {formatDateTime(
+                                                    cvFile.expires_at,
+                                                )}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleDelete}
+                                        disabled={isDeleting}
+                                        className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                        {isDeleting
+                                            ? 'Deleting...'
+                                            : 'Delete Now'}
+                                    </button>
+                                </div>
+
+                                {/* Scan Progress / Result Message */}
+                                {(cvFile.status === 'quarantined' ||
+                                    cvFile.status === 'scanning') && (
+                                    <p className="text-sm text-gray-600">
+                                        Scanning your file for safety... Please
+                                        wait (make sure queue worker is
+                                        running).
+                                    </p>
+                                )}
+
+                                {cvFile.status === 'clean' && (
+                                    <p className="text-sm font-medium text-green-700">
+                                        Your file passed the safety scan and is
+                                        ready.
+                                    </p>
+                                )}
+
+                                {(cvFile.status === 'infected' ||
+                                    cvFile.status === 'scan_unavailable') && (
+                                    <div className="space-y-3 rounded-md border border-red-200 bg-red-50 p-3">
+                                        <p className="text-sm text-red-700">
+                                            {cvFile.failure_reason}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={handleDelete}
+                                            className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                                        >
+                                            Upload a Different File
+                                        </button>
                                     </div>
                                 )}
                             </div>
-                        ) : (
-                            <div className="space-y-4">
-                                <div className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center">
-                                    <div className="rounded-lg bg-accent p-2.5 text-accent-foreground">
-                                        <FileText
-                                            className="size-5"
-                                            aria-hidden="true"
-                                        />
-                                    </div>
-                                    <div className="min-w-0 flex-1 space-y-1.5">
-                                        <p className="truncate font-medium">
-                                            {doc.original_name}
-                                        </p>
-                                        <StatusBadge status={doc.status} />
-                                    </div>
-                                    <Button
-                                        variant="outline"
-                                        disabled={removing}
-                                        onClick={discard}
-                                    >
-                                        {removing ? (
-                                            <Loader2
-                                                className="size-4 animate-spin"
-                                                aria-hidden="true"
-                                            />
-                                        ) : (
-                                            <Trash2
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                        )}
-                                        Delete now
-                                    </Button>
-                                </div>
-
-                                <div aria-live="polite" className="text-sm">
-                                    {WAITING.includes(doc.status) && (
-                                        <p className="flex items-center gap-2 text-muted-foreground">
-                                            <Loader2
-                                                className="size-4 animate-spin"
-                                                aria-hidden="true"
-                                            />
-                                            Scanning your file. This usually
-                                            takes a few seconds.
-                                        </p>
-                                    )}
-                                    {doc.status === 'clean' && (
-                                        <p className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
-                                            <CheckCircle2
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                            Your file passed the safety scan. It
-                                            will be deleted automatically on{' '}
-                                            {formatDateTime(doc.expires_at)}.
-                                        </p>
-                                    )}
-                                    {(doc.status === 'infected' ||
-                                        doc.status === 'scan_unavailable') && (
-                                        <div className="space-y-3">
-                                            <p className="text-destructive">
-                                                {doc.failure_reason}
-                                            </p>
-                                            <Button onClick={discard}>
-                                                Upload a different file
-                                            </Button>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
 
-                <Card className="h-fit shadow-xs">
-                    <CardHeader>
-                        <CardTitle>How your CV is handled</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ul className="space-y-4 text-sm">
-                            <li className="flex gap-3">
-                                <Lock
-                                    className="mt-0.5 size-4 shrink-0 text-primary"
-                                    aria-hidden="true"
-                                />
+                    {/* Right Column: Privacy Rules Summary */}
+                    <div className="h-fit rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
+                        <h2 className="border-b border-gray-100 pb-3 text-base font-bold text-gray-900">
+                            Privacy &amp; Safety Rules
+                        </h2>
+                        <ul className="mt-4 space-y-3 text-sm text-gray-700">
+                            <li className="flex items-start gap-2.5">
+                                <Lock className="mt-0.5 size-4 shrink-0 text-blue-600" />
                                 <span>
-                                    Private to you. Employers cannot see it.
+                                    Private to you. Employers cannot see your
+                                    file.
                                 </span>
                             </li>
-                            <li className="flex gap-3">
-                                <ShieldCheck
-                                    className="mt-0.5 size-4 shrink-0 text-primary"
-                                    aria-hidden="true"
-                                />
+                            <li className="flex items-start gap-2.5">
+                                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-blue-600" />
                                 <span>
-                                    Scanned for malware before anything else
-                                    happens. A file that cannot be scanned is
-                                    never treated as safe.
+                                    Checked for PDF/DOCX headers, macros, and
+                                    ClamAV malware scan.
                                 </span>
                             </li>
-                            <li className="flex gap-3">
-                                <Timer
-                                    className="mt-0.5 size-4 shrink-0 text-primary"
-                                    aria-hidden="true"
-                                />
+                            <li className="flex items-start gap-2.5">
+                                <Clock className="mt-0.5 size-4 shrink-0 text-blue-600" />
                                 <span>
-                                    Deleted automatically 24 hours after upload.
-                                    You can delete it sooner.
+                                    Automatically deleted after 24 hours, or you
+                                    can delete it earlier.
                                 </span>
                             </li>
                         </ul>
-                    </CardContent>
-                </Card>
+                    </div>
+                </div>
             </div>
-        </div>
+        </>
     );
 }
 
 CvUpload.layout = {
-    breadcrumbs: [{ title: 'CV upload', href: '/cv-upload' }],
+    breadcrumbs: [
+        { title: 'Dashboard', href: '/dashboard' },
+        { title: 'My CV & Safety Scan', href: '/cv-upload' },
+    ],
 };
