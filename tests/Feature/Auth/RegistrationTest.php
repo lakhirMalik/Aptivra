@@ -57,4 +57,31 @@ class RegistrationTest extends TestCase
             'event' => 'account.registered',
         ]);
     }
+
+    public function test_registration_returns_simple_validation_messages(): void
+    {
+        $response = $this->post(route('register.store'), [
+            'name' => '',
+            'email' => 'not-an-email',
+            'password' => 'short',
+            'password_confirmation' => 'different',
+        ]);
+
+        $response->assertSessionHasErrors([
+            'name' => 'Please enter your full name.',
+            'email' => 'Please enter a valid email address.',
+            'password' => 'Passwords do not match. Please enter the same password twice.',
+        ]);
+
+        $shortPassword = $this->post(route('register.store'), [
+            'name' => 'Ali Khan',
+            'email' => 'ali.khan.student@gmail.com',
+            'password' => '1234',
+            'password_confirmation' => '1234',
+        ]);
+
+        $shortPassword->assertSessionHasErrors([
+            'password' => 'Password must be at least 8 characters long.',
+        ]);
+    }
 }

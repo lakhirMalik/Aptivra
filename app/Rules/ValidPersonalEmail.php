@@ -89,7 +89,7 @@ class ValidPersonalEmail implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value)) {
-            $fail('The :attribute must be a valid email string.');
+            $fail('Please enter a valid email address.');
 
             return;
         }
@@ -125,7 +125,7 @@ class ValidPersonalEmail implements ValidationRule
         if ($isPlaceholder) {
             // In testing environment, allow test@example.com for baseline auth tests if required
             if (! (app()->environment('testing') && str_ends_with($domain, 'example.com'))) {
-                $fail('Please enter an authentic personal email address (placeholder addresses like abc@gmail.com are not permitted).');
+                $fail('Fake or sample emails like abc@gmail.com are not allowed. Please use your real email.');
 
                 return;
             }
@@ -133,14 +133,14 @@ class ValidPersonalEmail implements ValidationRule
 
         // Check for disposable or dummy domains
         if (in_array($domain, $this->disposableDomains, true)) {
-            $fail('Temporary or disposable email domains are not allowed. Please use your authentic personal email.');
+            $fail('Temporary email sites are not allowed. Please use your personal email.');
 
             return;
         }
 
         // Disallow example.com / example.org in production / non-testing
         if (! app()->environment('testing') && in_array($domain, ['example.com', 'example.org', 'example.net'], true)) {
-            $fail('Please enter an authentic personal email address instead of an example domain.');
+            $fail('Example email domains are not allowed. Please use your real email.');
 
             return;
         }
