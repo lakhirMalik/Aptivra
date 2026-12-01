@@ -10,8 +10,6 @@ import AppLogo from '@/components/app-logo';
 import { dashboard, login, register } from '@/routes';
 
 // Landing Page (Welcome)
-// Designed simply for viva demonstration: 2-3 colors (white, slate gray, blue),
-// clear layout, and distinct pathways for Candidates and Employers.
 export default function Welcome() {
     // Read authenticated user state from Inertia props
     const { auth } = usePage<{
