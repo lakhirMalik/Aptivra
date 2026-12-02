@@ -62,6 +62,9 @@ class ScanCvDocument implements ShouldQueue
             $disk->move($quarantinePath, $cleanPath);
             $current->update(['status' => 'clean', 'storage_path' => $cleanPath]);
             Audit::record('cv.scan_clean', $current->user_id, $current);
+
+            // Now run text/OCR extraction on the clean CV
+            ExtractCvDocument::dispatch($current->id);
         } elseif ($code === 1) {
             $disk->delete($quarantinePath);
             $current->update([

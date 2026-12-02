@@ -141,6 +141,12 @@ class CvDocumentController extends Controller
             'status' => $document->status,
             'failure_reason' => $document->failure_reason,
             'expires_at' => $document->expires_at->toIso8601String(),
+            'pages_total' => $document->pages_total,
+            'pages_processed' => $document->pages_processed,
+            'mismatch_ratio' => $document->mismatch_ratio,
+            'extracted_fields' => $document->extracted_fields,
+            'passages' => $document->passages,
+            'flags' => $document->flags ?? [],
         ];
     }
 }

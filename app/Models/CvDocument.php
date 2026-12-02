@@ -6,11 +6,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
+// CvDocument model stores an uploaded candidate CV, its scan/extraction status,
+// extracted fields, passage references, and its 24-hour auto-expiry time.
 class CvDocument extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['expires_at' => 'datetime'];
+    protected $casts = [
+        'expires_at' => 'datetime',
+        'mismatch_ratio' => 'float',
+        'extracted_fields' => 'array',
+        'passages' => 'array',
+        'flags' => 'array',
+    ];
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo

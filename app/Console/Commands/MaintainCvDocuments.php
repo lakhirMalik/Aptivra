@@ -18,7 +18,7 @@ class MaintainCvDocuments extends Command
         $this->call('cv:purge-expired');
 
         $stuck = CvDocument::query()
-            ->whereIn('status', ['quarantined', 'scanning'])
+            ->whereIn('status', ['quarantined', 'scanning', 'extracting'])
             ->where('updated_at', '<', now()->subMinutes(15))
             ->get();
 
