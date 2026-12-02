@@ -140,4 +140,18 @@ class ExtractCvDocument implements ShouldQueue
         Audit::record('cv.expired_removed', $document->user_id, $document);
         $document->delete();
     }
+
+    // If an unexpected error crashes the background job, mark the CV as failed instead of leaving it stuck
+    public function failed(Throwable $exception): void
+    {
+        $document = CvDocument::find($this->documentId);
+        if ($document === null) {
+            return;
+        }
+
+        $document->update([
+            'status' => 'failed_unreadable',
+            'failure_reason' => 'Extraction failed due to a server error. Please upload your CV again.',
+        ]);
+    }
 }
