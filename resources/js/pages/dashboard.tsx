@@ -64,7 +64,6 @@ const formatDateTime = (iso: string) =>
 export default function Dashboard({
     isEmployer,
     organizations,
-    pendingCount: _pendingCount,
     cvDocument,
     recentJobs,
     jobFamilies,

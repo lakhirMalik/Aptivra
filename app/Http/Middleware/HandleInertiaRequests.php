@@ -45,7 +45,6 @@ class HandleInertiaRequests extends Middleware
                     'is_employer' => $user->isEmployer(),
                 ]) : null,
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
 }
