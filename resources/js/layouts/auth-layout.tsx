@@ -2,10 +2,7 @@ import { Link } from '@inertiajs/react';
 import React from 'react';
 import AppLogo from '@/components/app-logo';
 
-// Simple Auth Layout for BS student viva defense.
-// Used automatically by Inertia for all pages in resources/js/pages/auth/
-// (e.g. Login, Register, Verify Email, Forgot Password).
-// Design: 2-3 clean colors (white card, slate gray background, blue accents).
+// Shared layout for login, register, and password pages.
 export default function AuthLayout({
     title = '',
     description = '',

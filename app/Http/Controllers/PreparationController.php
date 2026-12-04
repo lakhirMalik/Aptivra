@@ -7,9 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-// Controller for Candidate Career Preparation (SRS C05)
-// Allows candidates to study required skills and take practice tests
-// without needing to apply to a specific job vacancy first.
+// Handles candidate career preparation and practice questions.
 class PreparationController extends Controller
 {
     // Display the preparation page with roles and practice questions
@@ -25,7 +23,7 @@ class PreparationController extends Controller
         // Fetch the 3 standard job families from database
         $roleList = JobFamily::query()->get(['id', 'name', 'slug']);
 
-        // Define simple practice questions for viva demonstration
+        // Practice questions grouped by role family
         $practiceQuestions = [
             'frontend' => [
                 'roleName' => 'Frontend Development',

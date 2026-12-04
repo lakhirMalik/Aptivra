@@ -11,6 +11,7 @@ Takes a PDF or DOCX path on the command line and prints one JSON object to stdou
 import json
 import logging
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,7 +19,6 @@ from pathlib import Path
 
 import docx
 import pypdf
-import pypdfium2
 import pytesseract
 
 logging.getLogger("pypdf").setLevel(logging.ERROR)
@@ -34,40 +34,82 @@ def extract_words(text: str) -> set[str]:
 
 
 def read_native_pages(file_path: Path) -> list[str]:
-    """Read embedded text page by page from PDF or paragraph text from DOCX."""
+    """Read embedded text page by page from PDF or text/tables from DOCX."""
     if file_path.suffix.lower() == ".docx":
         document = docx.Document(str(file_path))
-        full_text = "\n".join(p.text for p in document.paragraphs if p.text.strip())
+        parts = [p.text.strip() for p in document.paragraphs if p.text.strip()]
+        seen_cells: set[int] = set()
+        for table in document.tables:
+            for row in table.rows:
+                cells: list[str] = []
+                for cell in row.cells:
+                    if id(cell._tc) in seen_cells:
+                        continue
+                    seen_cells.add(id(cell._tc))
+                    cell_text = cell.text.strip()
+                    if cell_text:
+                        cells.append(cell_text)
+                if cells:
+                    parts.append(" | ".join(cells))
+        full_text = "\n".join(parts)
         return [full_text] if full_text else [""]
 
     reader = pypdf.PdfReader(str(file_path))
-    pages: list[str] = []
-    for page in reader.pages[:MAX_PAGES]:
-        pages.append(page.extract_text() or "")
-    return pages
+    return [page.extract_text() or "" for page in reader.pages[:MAX_PAGES]]
 
 
-def read_ocr_pages(file_path: Path) -> list[str]:
-    """Render pages as images and run Tesseract OCR to see visually visible text."""
-    target_pdf = file_path
+def render_pdf_to_images(pdf_path: Path) -> list:
+    """Render up to MAX_PAGES PDF pages to PIL images using pypdfium2 or pymupdf."""
+    try:
+        import pypdfium2
 
-    # Convert DOCX to PDF first using headless LibreOffice
+        pdf_doc = pypdfium2.PdfDocument(str(pdf_path))
+        try:
+            return [pdf_doc[i].render(scale=2).to_pil() for i in range(min(len(pdf_doc), MAX_PAGES))]
+        finally:
+            pdf_doc.close()
+    except ImportError:
+        pass
+
+    try:
+        import pymupdf
+        from PIL import Image
+
+        pdf_doc = pymupdf.open(str(pdf_path))
+        try:
+            images = []
+            for i in range(min(len(pdf_doc), MAX_PAGES)):
+                pix = pdf_doc[i].get_pixmap(dpi=144, alpha=False)
+                images.append(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
+            return images
+        finally:
+            pdf_doc.close()
+    except ImportError:
+        return []
+
+
+def read_ocr_pages(file_path: Path) -> list[str] | None:
+    """Render pages as images and run Tesseract OCR, or return None if OCR tools are unavailable."""
+    if shutil.which("tesseract") is None:
+        return None
+
     if file_path.suffix.lower() == ".docx":
-        temp_dir = tempfile.mkdtemp()
-        subprocess.run(
-            ["soffice", "--headless", "--convert-to", "pdf", "--outdir", temp_dir, str(file_path)],
-            check=True,
-            capture_output=True,
-        )
-        target_pdf = Path(temp_dir) / f"{file_path.stem}.pdf"
+        if shutil.which("soffice") is None:
+            return None
+        with tempfile.TemporaryDirectory() as temp_dir:
+            subprocess.run(
+                ["soffice", "--headless", "--convert-to", "pdf", "--outdir", temp_dir, str(file_path)],
+                check=True,
+                capture_output=True,
+            )
+            images = render_pdf_to_images(Path(temp_dir) / f"{file_path.stem}.pdf")
+    else:
+        images = render_pdf_to_images(file_path)
 
-    pdf_doc = pypdfium2.PdfDocument(str(target_pdf))
-    ocr_pages: list[str] = []
-    for index in range(min(len(pdf_doc), MAX_PAGES)):
-        bitmap = pdf_doc[index].render(scale=2)
-        pil_image = bitmap.to_pil()
-        ocr_pages.append(pytesseract.image_to_string(pil_image) or "")
-    return ocr_pages
+    if not images:
+        return None
+
+    return [pytesseract.image_to_string(img) or "" for img in images]
 
 
 def build_passages(pages: list[str], source: str) -> list[dict]:
@@ -148,28 +190,44 @@ def extract_cv(file_path: Path) -> dict:
             "error": f"Could not read this document ({type(exc).__name__}). Please upload a clean PDF or DOCX.",
         }
 
-    pages_total = max(len(native_pages), len(ocr_pages))
-    pages_processed = len(ocr_pages) if not any(p.strip() for p in native_pages) else len(native_pages)
-
     native_text = "\n".join(native_pages)
-    ocr_text = "\n".join(ocr_pages)
-
     native_words = extract_words(native_text)
-    ocr_words = extract_words(ocr_text)
 
-    # Check if native text contains hidden words that do not appear visually in OCR
-    if native_words:
-        missing_count = len(native_words - ocr_words)
-        mismatch_ratio = round(missing_count / len(native_words), 2)
-    else:
+    if ocr_pages is None:
+        if not native_words:
+            return {
+                "status": "failed_unreadable",
+                "pages_total": len(native_pages),
+                "pages_processed": 0,
+                "mismatch_ratio": 0.0,
+                "passages": [],
+                "fields": {},
+                "flags": [],
+                "error": "No readable text found. Scanned files require OCR tools on the server.",
+            }
+        pages_total = len(native_pages)
+        pages_processed = len(native_pages)
+        ocr_words: set[str] = set()
         mismatch_ratio = 0.0
+    else:
+        pages_total = max(len(native_pages), len(ocr_pages))
+        if file_path.suffix.lower() == ".docx":
+            pages_processed = pages_total if (native_words or any(p.strip() for p in ocr_pages)) else 0
+        else:
+            pages_processed = len(ocr_pages) if not native_words else len(native_pages)
+
+        ocr_words = extract_words("\n".join(ocr_pages))
+        if native_words:
+            mismatch_ratio = round(len(native_words - ocr_words) / len(native_words), 2)
+        else:
+            mismatch_ratio = 0.0
 
     # Choose OCR text for scanned documents, otherwise native text
     if native_words:
         chosen_pages = native_pages
         source_type = "native"
     else:
-        chosen_pages = ocr_pages
+        chosen_pages = ocr_pages or []
         source_type = "ocr"
 
     full_text = "\n".join(chosen_pages)
@@ -192,8 +250,7 @@ def extract_cv(file_path: Path) -> dict:
     error_message = None
 
     # Flag documents that hide text from visual rendering (mismatch > 10%)
-    # and use visible OCR text instead of hidden text for fields/passages
-    if native_words and mismatch_ratio > MISMATCH_LIMIT:
+    if ocr_pages is not None and native_words and mismatch_ratio > MISMATCH_LIMIT:
         status = "needs_clarification"
         flags.append("hidden_text")
         error_message = "Hidden or unreadable text mismatch detected between document text and page image."

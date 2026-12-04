@@ -11,13 +11,13 @@ import { dashboard, login, register } from '@/routes';
 
 // Landing Page (Welcome)
 export default function Welcome() {
-    // Read authenticated user state from Inertia props
     const { auth } = usePage<{
         auth: {
             user?: {
                 name: string;
                 account_type?: string;
                 is_employer?: boolean;
+                is_admin?: boolean;
             };
         };
     }>().props;
@@ -25,10 +25,11 @@ export default function Welcome() {
     const isEmployer = Boolean(
         auth.user?.is_employer || auth.user?.account_type === 'employer',
     );
+    const canOpenWorkspace = Boolean(isEmployer || auth.user?.is_admin);
 
     return (
         <div className="flex min-h-screen flex-col bg-gray-50 font-sans text-gray-900">
-            <Head title="Aptivra - Career Development & Recruitment" />
+            <Head title="Aptivra - Job Portal & CV Checker" />
 
             {/* Navigation Header */}
             <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur-xs">
@@ -82,13 +83,12 @@ export default function Welcome() {
                 <section className="border-b border-gray-200 bg-white py-16 sm:py-20">
                     <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
                         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-                            Career Development &amp; Evidence-Based Recruitment
+                            Job Portal &amp; CV Checker
                         </h1>
 
                         <p className="mx-auto mt-4 max-w-2xl text-base text-gray-600 sm:text-lg">
-                            A transparent platform connecting candidates and
-                            employers through objective criteria, safe private
-                            CV parsing, and career preparation.
+                            Upload your CV safely, practice technical MCQs, and
+                            browse job openings posted by employers.
                         </p>
 
                         {/* Main Call to Action buttons */}
@@ -146,7 +146,7 @@ export default function Welcome() {
                                     <p className="mb-4 text-sm text-gray-600">
                                         Upload your CV safely, study role
                                         criteria, practice technical MCQs, and
-                                        apply for open positions.
+                                        browse open jobs.
                                     </p>
 
                                     <ul className="space-y-2.5 text-sm text-gray-700">
@@ -174,29 +174,33 @@ export default function Welcome() {
                                         <li className="flex items-center gap-2">
                                             <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
                                             <span>
-                                                Apply to verified vacancies with
-                                                transparent criteria
+                                                Browse open vacancies and check
+                                                required skills
                                             </span>
                                         </li>
                                     </ul>
                                 </div>
 
                                 <div className="mt-6 border-t border-gray-100 pt-4">
-                                    <Link
-                                        href={
-                                            auth.user
-                                                ? isEmployer
-                                                    ? '/workspace'
-                                                    : '/dashboard'
-                                                : '/register?type=candidate'
-                                        }
-                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
-                                    >
-                                        {auth.user
-                                            ? 'Enter Candidate Dashboard'
-                                            : 'Join as Candidate'}
-                                        <ArrowRight className="size-4" />
-                                    </Link>
+                                    {auth.user && isEmployer ? (
+                                        <span className="inline-flex w-full items-center justify-center rounded-md border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-500">
+                                            Signed in as Employer
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            href={
+                                                auth.user
+                                                    ? '/dashboard'
+                                                    : '/register?type=candidate'
+                                            }
+                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                                        >
+                                            {auth.user
+                                                ? 'Enter Candidate Dashboard'
+                                                : 'Join as Candidate'}
+                                            <ArrowRight className="size-4" />
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
 
@@ -247,27 +251,33 @@ export default function Welcome() {
                                         <li className="flex items-center gap-2">
                                             <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
                                             <span>
-                                                Human-in-the-loop review without
-                                                black-box AI bias
+                                                Manage company profiles and job
+                                                drafts
                                             </span>
                                         </li>
                                     </ul>
                                 </div>
 
                                 <div className="mt-6 border-t border-gray-100 pt-4">
-                                    <Link
-                                        href={
-                                            auth.user
-                                                ? '/workspace'
-                                                : '/register?type=employer'
-                                        }
-                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                                    >
-                                        {auth.user
-                                            ? 'Enter Employer Workspace'
-                                            : 'Register as Employer'}
-                                        <ArrowRight className="size-4" />
-                                    </Link>
+                                    {auth.user && !canOpenWorkspace ? (
+                                        <span className="inline-flex w-full items-center justify-center rounded-md border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-500">
+                                            Employer Account Required
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            href={
+                                                auth.user
+                                                    ? '/workspace'
+                                                    : '/register?type=employer'
+                                            }
+                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                        >
+                                            {auth.user
+                                                ? 'Enter Employer Workspace'
+                                                : 'Register as Employer'}
+                                            <ArrowRight className="size-4" />
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                         </div>

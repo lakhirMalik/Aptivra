@@ -268,7 +268,7 @@ export default function Preparation({ practiceTracks }: Props) {
                                         })}
                                     </div>
 
-                                    {/* Viva feedback explanation after submit */}
+                                    {/* Show correct answer after submit */}
                                     {isSubmitted && !isCorrect && (
                                         <div className="mt-3 pl-8 text-xs text-red-700">
                                             Correct answer:{' '}

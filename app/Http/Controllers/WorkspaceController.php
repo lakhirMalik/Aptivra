@@ -7,9 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-// WorkspaceController handles the employer-only workspace.
-// Viva explanation: Candidates are blocked here using abort_unless with HTTP 403 Forbidden,
-// ensuring strict role isolation between job seekers and employers.
+// Handles the employer workspace page.
 class WorkspaceController extends Controller
 {
     public function index(Request $request): Response

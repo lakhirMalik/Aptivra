@@ -24,9 +24,6 @@ class CvExtractionTest extends TestCase
         return CvDocument::create([
             'user_id' => $user->id,
             'original_name' => 'sample.pdf',
-            'mime' => 'application/pdf',
-            'size' => 1024,
-            'sha256' => hash('sha256', 'sample'),
             'storage_path' => 'cv/clean/sample.pdf',
             'status' => 'clean',
             'expires_at' => now()->addHours(24),

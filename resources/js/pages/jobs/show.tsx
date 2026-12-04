@@ -41,7 +41,7 @@ const formatDate = (iso: string | null) =>
         : null;
 
 // Single Job Vacancy Details Page
-// Displays transparent required and preferred criteria, plus application action
+// Displays required and preferred job criteria
 export default function JobShow({ vacancy }: Props) {
     const { auth } = usePage<{
         auth: {
@@ -184,26 +184,25 @@ export default function JobShow({ vacancy }: Props) {
                     <div className="space-y-6">
                         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
                             <h2 className="text-base font-bold text-gray-900">
-                                Application Status
+                                Next Steps
                             </h2>
                             <p className="mt-1 text-xs text-gray-600">
-                                Evidence-based application using your uploaded
-                                CV.
+                                Check the job criteria and get your CV ready.
                             </p>
 
                             <div className="mt-4 border-t border-gray-100 pt-4">
                                 {isGuest ? (
                                     <div className="space-y-3">
                                         <p className="text-xs text-gray-600">
-                                            Please sign in with your candidate
-                                            account to submit an application.
+                                            Sign in with a candidate account to
+                                            upload your CV and prepare.
                                         </p>
                                         <Link
                                             href="/login"
                                             className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
                                         >
                                             <LogIn className="size-4" /> Log in
-                                            to Apply
+                                            as Candidate
                                         </Link>
                                         <Link
                                             href="/register?type=candidate"
@@ -216,15 +215,14 @@ export default function JobShow({ vacancy }: Props) {
                                 ) : isEmployer ? (
                                     <div className="rounded-md bg-gray-100 p-3 text-xs text-gray-700">
                                         You are logged in as an{' '}
-                                        <strong>Employer</strong>. Employers
-                                        cannot apply to vacancies.
+                                        <strong>Employer</strong>.
                                     </div>
                                 ) : (
                                     <div className="space-y-3">
                                         <p className="text-xs text-gray-600">
                                             You are logged in as a{' '}
-                                            <strong>Candidate</strong>. Ensure
-                                            your CV is uploaded before applying.
+                                            <strong>Candidate</strong>. Upload
+                                            or check your CV below.
                                         </p>
                                         <Link
                                             href="/cv-upload"

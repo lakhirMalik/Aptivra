@@ -8,12 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-// OrganizationController manages employer company profiles.
-// Viva explanation:
-// - Candidates cannot create organizations (returns 403 Forbidden).
-// - When an employer creates an organization, it is created inside a database transaction,
-//   and the employer is automatically made the 'owner' in the memberships table.
-// - Status defaults to 'pending' until an admin approves it.
+// Handles employer company registration and approval.
 class OrganizationController extends Controller
 {
     // Register a new company organization

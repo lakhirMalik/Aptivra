@@ -15,13 +15,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-// CvDocumentController handles Candidate CV uploads, safety quarantine, and 24h retention.
-// Viva explanation:
-// - Employer accounts are blocked from accessing or uploading candidate CVs (403 Forbidden).
-// - Files are validated for PDF/DOCX format and maximum 5MB size.
-// - Files are inspected for macro viruses or corrupt headers before acceptance.
-// - Document is initially quarantined and scheduled for background safety scan.
-// - An automatic 24-hour expiration timestamp is set for privacy.
+// Handles candidate CV uploads, scanning, and 24-hour expiry.
 class CvDocumentController extends Controller
 {
     // Render the CV upload page for candidates
@@ -90,9 +84,6 @@ class CvDocumentController extends Controller
         $document = CvDocument::create([
             'user_id' => $userId,
             'original_name' => $file->getClientOriginalName(),
-            'mime' => $file->getMimeType(),
-            'size' => $file->getSize(),
-            'sha256' => hash_file('sha256', $file->getRealPath()),
             'storage_path' => $path,
             'status' => 'quarantined',
             'expires_at' => now()->addHours(24),
@@ -100,7 +91,7 @@ class CvDocumentController extends Controller
 
         // Audit the upload event
         Audit::record('cv.uploaded', $userId, $document, [
-            'size' => $document->size,
+            'size' => $file->getSize(),
             'extension' => strtolower($file->getClientOriginalExtension()),
         ]);
 

@@ -47,10 +47,14 @@ class ExtractCvDocument implements ShouldQueue
         $disk = Storage::disk('local');
         $fullPath = $disk->path($filePath);
 
-        // Use the project's Python virtual environment if available, otherwise python3
-        $pythonBin = file_exists(base_path('runner/.venv/bin/python'))
-            ? base_path('runner/.venv/bin/python')
-            : 'python3';
+        // Use the project's Python virtual environment if available, otherwise the OS python command
+        if (file_exists(base_path('runner/.venv/Scripts/python.exe'))) {
+            $pythonBin = base_path('runner/.venv/Scripts/python.exe');
+        } elseif (file_exists(base_path('runner/.venv/bin/python'))) {
+            $pythonBin = base_path('runner/.venv/bin/python');
+        } else {
+            $pythonBin = PHP_OS_FAMILY === 'Windows' ? 'python' : 'python3';
+        }
 
         $data = $this->runExtractor($pythonBin, $fullPath);
 

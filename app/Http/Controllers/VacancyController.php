@@ -14,12 +14,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
-// VacancyController handles creating, updating, publishing, and browsing job vacancies.
-// Viva explanation:
-// - Only approved organization owners/recruiters can post vacancies.
-// - Vacancies use immutable versioning (current_version). Updates create a new version row.
-// - Employers cannot browse public jobs (/jobs); they are redirected to their dashboard/workspace.
-// - Candidates and guests can browse open vacancies and see explicit criteria.
+// Handles employer vacancies and public job listings.
 class VacancyController extends Controller
 {
     /** @return array<string, mixed> */
@@ -103,7 +98,7 @@ class VacancyController extends Controller
     {
         $user = $request->user();
 
-        // Viva note: Employers are redirected away from candidate job browse to their dashboard
+        // Redirect employers to their dashboard
         if ($user !== null && $user->isEmployer() && ! $user->is_admin) {
             return redirect()->route('dashboard');
         }

@@ -322,7 +322,7 @@ export default function CvUpload({ current }: { current: CvFile | null }) {
                                         {cvFile.status === 'extracting' ||
                                         cvFile.status === 'clean'
                                             ? 'Virus scan passed. Extracting text and checking OCR coverage...'
-                                            : 'Scanning file with ClamAV... Please make sure queue worker is running.'}
+                                            : 'Scanning file... Please wait.'}
                                     </p>
                                 )}
 
@@ -402,7 +402,7 @@ export default function CvUpload({ current }: { current: CvFile | null }) {
                 </div>
 
                 {/* Extracted Structured Fields (shown when extraction succeeds) */}
-                {cvFile && fields && (
+                {cvFile && fields && !Array.isArray(fields) && (
                     <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
                             <h2 className="text-lg font-bold text-gray-900">

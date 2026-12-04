@@ -10,10 +10,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-// DashboardController manages what data is shown on the dashboard page.
-// In viva defense: Explain that it separates Candidate and Employer roles.
-// - Employers see their organizations and vacancy counts.
-// - Candidates see their uploaded CV status, target roles, and recent open jobs.
+// Loads the candidate or employer dashboard.
 class DashboardController extends Controller
 {
     public function __invoke(Request $request): Response

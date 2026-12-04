@@ -71,6 +71,17 @@ export default function Dashboard({
     const { auth } = usePage<{ auth: { user: { name: string } } }>().props;
     const userName = auth.user.name;
 
+    let cvBadgeStyle = 'border-green-200 bg-green-50 text-green-700';
+    if (
+        cvDocument?.status === 'infected' ||
+        cvDocument?.status === 'scan_unavailable' ||
+        cvDocument?.status === 'failed_unreadable'
+    ) {
+        cvBadgeStyle = 'border-red-200 bg-red-50 text-red-700';
+    } else if (cvDocument?.status === 'needs_clarification') {
+        cvBadgeStyle = 'border-yellow-200 bg-yellow-50 text-yellow-800';
+    }
+
     return (
         <>
             <Head
@@ -91,7 +102,7 @@ export default function Dashboard({
                         <p className="text-sm text-gray-600">
                             {isEmployer
                                 ? 'Employer Workspace & Job Vacancy Management'
-                                : 'Candidate Workspace for CV Safety, Career Prep, and Job Applications'}
+                                : 'Candidate Dashboard for CV Upload, Career Prep, and Jobs'}
                         </p>
                     </div>
 
@@ -177,8 +188,10 @@ export default function Dashboard({
                                     </h2>
                                 </div>
                                 {cvDocument && (
-                                    <span className="rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 uppercase">
-                                        {cvDocument.status}
+                                    <span
+                                        className={`rounded-md border px-2.5 py-1 text-xs font-semibold uppercase ${cvBadgeStyle}`}
+                                    >
+                                        {cvDocument.status.replace('_', ' ')}
                                     </span>
                                 )}
                             </div>
@@ -196,6 +209,11 @@ export default function Dashboard({
                                                 cvDocument.expires_at,
                                             )}
                                         </p>
+                                        {cvDocument.failure_reason && (
+                                            <p className="mt-1 text-xs text-red-600">
+                                                {cvDocument.failure_reason}
+                                            </p>
+                                        )}
                                     </div>
                                     <Link
                                         href="/cv-upload"
@@ -212,8 +230,8 @@ export default function Dashboard({
                                         No CV uploaded yet
                                     </p>
                                     <p className="text-xs text-gray-500">
-                                        Upload your PDF or DOCX file to apply
-                                        for jobs and check criteria matching.
+                                        Upload your PDF or DOCX CV to scan it
+                                        and extract your details.
                                     </p>
                                     <div className="mt-4">
                                         <Link
@@ -228,7 +246,7 @@ export default function Dashboard({
                             )}
                         </div>
 
-                        {/* 2. Career Preparation (SRS C05) */}
+                        {/* 2. Career Preparation */}
                         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
                             <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
                                 <BookOpen className="size-5 text-blue-600" />
@@ -308,7 +326,7 @@ export default function Dashboard({
                                                 href={`/jobs/${job.id}`}
                                                 className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
                                             >
-                                                View &amp; Apply
+                                                View Details
                                             </Link>
                                         </div>
                                     ))}

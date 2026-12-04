@@ -64,5 +64,5 @@ export default function VerifyEmail({ status }: Props) {
 
 VerifyEmail.layout = {
     title: 'Verify your email address',
-    description: 'Check your inbox (or storage/logs/laravel.log locally)',
+    description: 'Check your email inbox for the verification link.',
 };
