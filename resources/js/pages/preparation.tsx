@@ -1,5 +1,4 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, CheckCircle, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
 // Types for the preparation data passed from PreparationController
@@ -74,35 +73,29 @@ export default function Preparation({ practiceTracks }: Props) {
         <>
             <Head title="Career Preparation - Aptivra" />
 
-            <div className="mx-auto max-w-5xl space-y-6">
-                {/* Header Section */}
-                <div className="flex flex-col gap-2 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                {/* Header */}
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Career Preparation & Practice
+                        <h1 className="text-xl font-bold text-gray-900">
+                            Career Preparation &amp; Practice
                         </h1>
                         <p className="text-sm text-gray-600">
-                            Study target skills and practice technical MCQs
-                            independently without needing to apply for a job.
+                            Study target skills and practice technical MCQs.
                         </p>
                     </div>
                     <Link
                         href="/dashboard"
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-800"
+                        className="text-sm font-medium text-gray-900 underline hover:text-gray-700"
                     >
-                        <ArrowLeft className="size-4" /> Back to Dashboard
+                        &larr; Back to Dashboard
                     </Link>
                 </div>
 
-                {/* Role Selection Tabs (Frontend, Backend, Data Analysis) */}
-                <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-700">
-                        Select Role Family to Study:
-                    </label>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        {(
-                            ['frontend', 'backend', 'data-analysis'] as const
-                        ).map((roleKey) => {
+                {/* Role Selection Buttons */}
+                <div className="mt-5 flex flex-wrap gap-2">
+                    {(['frontend', 'backend', 'data-analysis'] as const).map(
+                        (roleKey) => {
                             const track = practiceTracks[roleKey];
                             const isSelected = selectedRole === roleKey;
                             return (
@@ -114,140 +107,113 @@ export default function Preparation({ practiceTracks }: Props) {
                                         setUserAnswers({});
                                         setIsSubmitted(false);
                                     }}
-                                    className={`rounded-lg border p-4 text-left transition-all ${
+                                    className={`px-3.5 py-1.5 text-sm ${
                                         isSelected
-                                            ? 'border-blue-600 bg-blue-50 text-blue-900 shadow-sm'
-                                            : 'border-gray-200 bg-white text-gray-800 hover:border-gray-300 hover:bg-gray-50'
+                                            ? 'bg-gray-800 text-white'
+                                            : 'border border-gray-400 bg-white text-gray-900 hover:bg-gray-100'
                                     }`}
                                 >
-                                    <div className="font-semibold">
-                                        {track?.roleName || roleKey}
-                                    </div>
-                                    <div className="mt-1 line-clamp-2 text-xs text-gray-600">
-                                        {track?.description}
-                                    </div>
+                                    {track?.roleName || roleKey}
                                 </button>
                             );
-                        })}
-                    </div>
+                        },
+                    )}
                 </div>
 
-                {/* Role Overview & Required Skills Box */}
-                <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-xs">
-                    <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                        <BookOpen className="size-5 text-blue-600" />
-                        <h2 className="text-lg font-bold text-gray-900">
-                            {currentTrack.roleName} - Essential Skills
-                        </h2>
-                    </div>
-                    <p className="mt-2 text-sm text-gray-600">
+                <hr className="my-5 border-gray-300" />
+
+                {/* Role Overview & Essential Skills */}
+                <div>
+                    <h2 className="text-base font-bold text-gray-900">
+                        {currentTrack.roleName} &mdash; Essential Skills
+                    </h2>
+                    <p className="mt-1 text-sm text-gray-700">
                         {currentTrack.description}
                     </p>
 
-                    <div className="mt-4">
-                        <h3 className="text-xs font-semibold tracking-wider text-gray-500 uppercase">
-                            Key Skills Evaluated for this Role:
-                        </h3>
-                        <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            {currentTrack.requiredSkills.map((skill, index) => (
-                                <li
-                                    key={index}
-                                    className="flex items-center gap-2 text-sm text-gray-700"
-                                >
-                                    <CheckCircle className="size-4 shrink-0 text-blue-600" />
-                                    <span>{skill}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-800">
+                        {currentTrack.requiredSkills.map((skill, index) => (
+                            <li key={index}>{skill}</li>
+                        ))}
+                    </ul>
                 </div>
 
+                <hr className="my-6 border-gray-300" />
+
                 {/* Practice MCQs Section */}
-                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                    <div className="flex flex-col gap-2 border-b border-gray-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h2 className="text-lg font-bold text-gray-900">
-                                Knowledge Check (5 Questions)
+                            <h2 className="text-base font-bold text-gray-900">
+                                Knowledge Check ({totalQuestions} Questions)
                             </h2>
-                            <p className="text-xs text-gray-500">
-                                Test your understanding of core concepts.
-                                Results are private to you.
+                            <p className="text-xs text-gray-600">
+                                Practice results are private to you.
                             </p>
                         </div>
 
-                        {/* Test score badge when submitted */}
                         {isSubmitted && (
-                            <div className="flex items-center gap-2 rounded-md bg-blue-100 px-3 py-1.5 text-sm font-semibold text-blue-800">
-                                <span>
-                                    Score: {correctCount} / {totalQuestions}
-                                </span>
-                                <span className="text-xs font-normal">
-                                    (
-                                    {Math.round(
-                                        (correctCount / totalQuestions) * 100,
-                                    )}
-                                    %)
-                                </span>
-                            </div>
+                            <p className="text-sm font-bold text-gray-900">
+                                Score: {correctCount} / {totalQuestions} (
+                                {Math.round(
+                                    (correctCount / totalQuestions) * 100,
+                                )}
+                                %)
+                            </p>
                         )}
                     </div>
 
-                    {/* Question List */}
-                    <div className="mt-6 space-y-6">
+                    {/* Stacked Numbered Questions */}
+                    <div className="mt-5 space-y-5">
                         {currentTrack.questions.map((q, qIndex) => {
                             const isCorrect =
                                 userAnswers[q.id] === q.correctAnswer;
 
                             return (
-                                <div
-                                    key={q.id}
-                                    className={`rounded-lg border p-4 ${
-                                        isSubmitted
-                                            ? isCorrect
-                                                ? 'border-green-300 bg-green-50/50'
-                                                : 'border-red-300 bg-red-50/50'
-                                            : 'border-gray-200 bg-gray-50/30'
-                                    }`}
-                                >
-                                    <div className="flex items-start gap-2">
-                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
-                                            {qIndex + 1}
-                                        </span>
-                                        <p className="font-medium text-gray-900">
-                                            {q.question}
-                                        </p>
-                                    </div>
+                                <div key={q.id} className="space-y-2">
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {qIndex + 1}. {q.question}
+                                        {isSubmitted && (
+                                            <span
+                                                className={`ml-2 text-xs font-semibold ${
+                                                    isCorrect
+                                                        ? 'text-gray-900'
+                                                        : 'text-red-700'
+                                                }`}
+                                            >
+                                                [
+                                                {isCorrect
+                                                    ? 'Correct'
+                                                    : 'Incorrect'}
+                                                ]
+                                            </span>
+                                        )}
+                                    </p>
 
-                                    {/* Options */}
-                                    <div className="mt-3 space-y-2 pl-8">
+                                    <div className="space-y-1 pl-4">
                                         {q.options.map((option, optIndex) => {
                                             const isSelected =
                                                 userAnswers[q.id] === optIndex;
                                             const isThisCorrect =
                                                 q.correctAnswer === optIndex;
 
-                                            let optionClass =
-                                                'border-gray-200 bg-white text-gray-800 hover:bg-gray-50';
+                                            let labelStyle = 'text-gray-800';
                                             if (isSubmitted) {
                                                 if (isThisCorrect) {
-                                                    optionClass =
-                                                        'border-green-500 bg-green-100 text-green-900 font-semibold';
+                                                    labelStyle =
+                                                        'font-semibold text-gray-900';
                                                 } else if (
                                                     isSelected &&
                                                     !isCorrect
                                                 ) {
-                                                    optionClass =
-                                                        'border-red-500 bg-red-100 text-red-900';
+                                                    labelStyle = 'text-red-700';
                                                 }
-                                            } else if (isSelected) {
-                                                optionClass =
-                                                    'border-blue-600 bg-blue-50 text-blue-900 font-semibold';
                                             }
 
                                             return (
                                                 <label
                                                     key={optIndex}
-                                                    className={`flex cursor-pointer items-center gap-3 rounded-md border p-2.5 text-sm transition-colors ${optionClass}`}
+                                                    className={`flex cursor-pointer items-center gap-2 text-sm ${labelStyle}`}
                                                 >
                                                     <input
                                                         type="radio"
@@ -260,7 +226,7 @@ export default function Preparation({ practiceTracks }: Props) {
                                                                 optIndex,
                                                             )
                                                         }
-                                                        className="text-blue-600 focus:ring-blue-500"
+                                                        className="text-gray-800 focus:ring-gray-800"
                                                     />
                                                     <span>{option}</span>
                                                 </label>
@@ -268,36 +234,34 @@ export default function Preparation({ practiceTracks }: Props) {
                                         })}
                                     </div>
 
-                                    {/* Show correct answer after submit */}
                                     {isSubmitted && !isCorrect && (
-                                        <div className="mt-3 pl-8 text-xs text-red-700">
+                                        <p className="pl-4 text-xs text-red-700">
                                             Correct answer:{' '}
                                             <strong>
                                                 {q.options[q.correctAnswer]}
                                             </strong>
-                                        </div>
+                                        </p>
                                     )}
                                 </div>
                             );
                         })}
                     </div>
 
-                    {/* Actions: Submit or Reset */}
-                    <div className="mt-6 flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
+                    <div className="mt-6">
                         {isSubmitted ? (
                             <button
                                 type="button"
                                 onClick={handleResetTest}
-                                className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                className="border border-gray-400 bg-white px-3.5 py-1.5 text-sm text-gray-900 hover:bg-gray-100"
                             >
-                                <RefreshCw className="size-4" /> Try Again
+                                Try Again
                             </button>
                         ) : (
                             <button
                                 type="button"
                                 onClick={handleSubmitTest}
                                 disabled={Object.keys(userAnswers).length === 0}
-                                className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50"
+                                className="bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
                             >
                                 Submit Practice Test
                             </button>

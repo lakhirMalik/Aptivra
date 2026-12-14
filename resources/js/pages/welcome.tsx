@@ -1,11 +1,4 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Briefcase,
-    Building2,
-    CheckCircle2,
-    User,
-} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { dashboard, login, register } from '@/routes';
 
@@ -28,261 +21,165 @@ export default function Welcome() {
     const canOpenWorkspace = Boolean(isEmployer || auth.user?.is_admin);
 
     return (
-        <div className="flex min-h-screen flex-col bg-gray-50 font-sans text-gray-900">
+        <div className="flex min-h-screen flex-col bg-white font-sans text-gray-900">
             <Head title="Aptivra - Job Portal & CV Checker" />
 
-            {/* Navigation Header */}
-            <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur-xs">
-                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-                    {/* App Logo */}
-                    <Link href="/" className="flex items-center gap-2">
+            {/* Top Navbar */}
+            <header className="bg-gray-800 text-white">
+                <div className="mx-auto flex h-12 max-w-4xl items-center justify-between px-4">
+                    <Link href="/" className="hover:underline">
                         <AppLogo />
                     </Link>
 
-                    {/* Navigation Links */}
-                    <nav className="flex items-center gap-3">
-                        <Link
-                            href="/jobs"
-                            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                        >
-                            <Briefcase className="size-4 text-gray-500" />
-                            Browse Jobs
+                    <nav className="flex items-center gap-4 text-sm">
+                        <Link href="/jobs" className="hover:underline">
+                            Jobs
                         </Link>
 
-                        {/* If user is logged in, show Dashboard button; otherwise show Login / Register */}
                         {auth.user ? (
                             <Link
                                 href={dashboard()}
-                                className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                                className="hover:underline"
                             >
-                                Go to {isEmployer ? 'Workspace' : 'Dashboard'}
-                                <ArrowRight className="size-4" />
+                                {isEmployer ? 'Workspace' : 'Dashboard'}
                             </Link>
                         ) : (
-                            <div className="flex items-center gap-2">
+                            <>
                                 <Link
                                     href={login()}
-                                    className="rounded-md border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                                    className="hover:underline"
                                 >
                                     Log in
                                 </Link>
                                 <Link
                                     href={register()}
-                                    className="rounded-md bg-blue-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                                    className="hover:underline"
                                 >
                                     Register
                                 </Link>
-                            </div>
+                            </>
                         )}
                     </nav>
                 </div>
             </header>
 
-            {/* Hero Section */}
-            <main className="flex-1">
-                <section className="border-b border-gray-200 bg-white py-16 sm:py-20">
-                    <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-                        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-                            Job Portal &amp; CV Checker
-                        </h1>
+            <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
+                {/* Intro Section */}
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900">
+                        Aptivra &mdash; Job Portal &amp; CV Checker
+                    </h1>
+                    <p className="mt-2 text-sm text-gray-700">
+                        Upload your CV for malware scan and text extraction,
+                        practice technical MCQs, and browse job openings posted
+                        by employers.
+                    </p>
 
-                        <p className="mx-auto mt-4 max-w-2xl text-base text-gray-600 sm:text-lg">
-                            Upload your CV safely, practice technical MCQs, and
-                            browse job openings posted by employers.
-                        </p>
-
-                        {/* Main Call to Action buttons */}
-                        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                    <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                            href="/jobs"
+                            className="bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700"
+                        >
+                            Browse Jobs
+                        </Link>
+                        {!auth.user && (
                             <Link
-                                href="/jobs"
-                                className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                                href={register()}
+                                className="border border-gray-400 bg-white px-3.5 py-1.5 text-sm text-gray-900 hover:bg-gray-100"
                             >
-                                <Briefcase className="size-4" />
-                                Browse Open Jobs
+                                Register
                             </Link>
-                            {!auth.user && (
-                                <Link
-                                    href={register()}
-                                    className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                                >
-                                    Create Free Account
-                                </Link>
-                            )}
-                        </div>
+                        )}
                     </div>
-                </section>
+                </div>
 
-                {/* Two Distinct User Portals: Candidate vs Employer */}
-                <section className="py-12 sm:py-16">
-                    <div className="mx-auto max-w-5xl px-4 sm:px-6">
-                        <div className="mb-10 text-center">
-                            <h2 className="text-2xl font-bold text-gray-900">
-                                Choose Your Role
-                            </h2>
-                            <p className="mt-1 text-sm text-gray-600">
-                                Aptivra provides separate, dedicated features
-                                for candidates and employers.
-                            </p>
-                        </div>
+                <hr className="my-6 border-gray-300" />
 
-                        <div className="grid gap-6 md:grid-cols-2">
-                            {/* Candidate Portal Box */}
-                            <div className="flex flex-col justify-between rounded-lg border border-gray-200 bg-white p-6 shadow-xs transition-colors hover:border-blue-400">
-                                <div>
-                                    <div className="mb-4 flex items-center gap-3">
-                                        <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">
-                                            <User className="size-6" />
-                                        </div>
-                                        <div>
-                                            <span className="text-xs font-semibold tracking-wider text-blue-600 uppercase">
-                                                For Job Seekers
-                                            </span>
-                                            <h3 className="text-xl font-bold text-gray-900">
-                                                Candidate Workspace
-                                            </h3>
-                                        </div>
-                                    </div>
-
-                                    <p className="mb-4 text-sm text-gray-600">
-                                        Upload your CV safely, study role
-                                        criteria, practice technical MCQs, and
-                                        browse open jobs.
-                                    </p>
-
-                                    <ul className="space-y-2.5 text-sm text-gray-700">
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
-                                            <span>
-                                                Private CV safety scan with
-                                                24-hour retention
-                                            </span>
-                                        </li>
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
-                                            <span>
-                                                Career Prep: Frontend, Backend,
-                                                &amp; Data Analysis
-                                            </span>
-                                        </li>
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
-                                            <span>
-                                                Practice technical quiz
-                                                questions with instant feedback
-                                            </span>
-                                        </li>
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-blue-600" />
-                                            <span>
-                                                Browse open vacancies and check
-                                                required skills
-                                            </span>
-                                        </li>
-                                    </ul>
-                                </div>
-
-                                <div className="mt-6 border-t border-gray-100 pt-4">
-                                    {auth.user && isEmployer ? (
-                                        <span className="inline-flex w-full items-center justify-center rounded-md border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-500">
-                                            Signed in as Employer
-                                        </span>
-                                    ) : (
-                                        <Link
-                                            href={
-                                                auth.user
-                                                    ? '/dashboard'
-                                                    : '/register?type=candidate'
-                                            }
-                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
-                                        >
-                                            {auth.user
-                                                ? 'Enter Candidate Dashboard'
-                                                : 'Join as Candidate'}
-                                            <ArrowRight className="size-4" />
-                                        </Link>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Employer Portal Box */}
-                            <div className="flex flex-col justify-between rounded-lg border border-gray-200 bg-white p-6 shadow-xs transition-colors hover:border-gray-400">
-                                <div>
-                                    <div className="mb-4 flex items-center gap-3">
-                                        <div className="rounded-lg bg-gray-100 p-2.5 text-gray-700">
-                                            <Building2 className="size-6" />
-                                        </div>
-                                        <div>
-                                            <span className="text-xs font-semibold tracking-wider text-gray-500 uppercase">
-                                                For Recruiters &amp; Companies
-                                            </span>
-                                            <h3 className="text-xl font-bold text-gray-900">
-                                                Employer Workspace
-                                            </h3>
-                                        </div>
-                                    </div>
-
-                                    <p className="mb-4 text-sm text-gray-600">
-                                        Register your company, post structured
-                                        job vacancies, and manage applicant
-                                        criteria.
-                                    </p>
-
-                                    <ul className="space-y-2.5 text-sm text-gray-700">
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
-                                            <span>
-                                                Company organization profile
-                                                &amp; admin approval
-                                            </span>
-                                        </li>
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
-                                            <span>
-                                                Publish versioned job vacancies
-                                            </span>
-                                        </li>
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
-                                            <span>
-                                                Define explicit required &amp;
-                                                preferred skills
-                                            </span>
-                                        </li>
-                                        <li className="flex items-center gap-2">
-                                            <CheckCircle2 className="size-4 shrink-0 text-gray-700" />
-                                            <span>
-                                                Manage company profiles and job
-                                                drafts
-                                            </span>
-                                        </li>
-                                    </ul>
-                                </div>
-
-                                <div className="mt-6 border-t border-gray-100 pt-4">
-                                    {auth.user && !canOpenWorkspace ? (
-                                        <span className="inline-flex w-full items-center justify-center rounded-md border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-500">
-                                            Employer Account Required
-                                        </span>
-                                    ) : (
-                                        <Link
-                                            href={
-                                                auth.user
-                                                    ? '/workspace'
-                                                    : '/register?type=employer'
-                                            }
-                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                                        >
-                                            {auth.user
-                                                ? 'Enter Employer Workspace'
-                                                : 'Register as Employer'}
-                                            <ArrowRight className="size-4" />
-                                        </Link>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
+                {/* Candidates Section */}
+                <div>
+                    <h2 className="text-lg font-bold text-gray-900">
+                        For Candidates
+                    </h2>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700">
+                        <li>
+                            Private CV malware scan and text extraction
+                            (auto-deletes after 24 hours)
+                        </li>
+                        <li>
+                            Career preparation for Frontend, Backend, and Data
+                            Analysis
+                        </li>
+                        <li>
+                            Technical MCQ practice quiz with immediate score
+                        </li>
+                        <li>
+                            Browse open vacancies and view required criteria
+                        </li>
+                    </ul>
+                    <div className="mt-3">
+                        {auth.user && isEmployer ? (
+                            <span className="text-xs text-gray-600">
+                                Signed in as Employer
+                            </span>
+                        ) : (
+                            <Link
+                                href={
+                                    auth.user
+                                        ? '/dashboard'
+                                        : '/register?type=candidate'
+                                }
+                                className="text-sm font-medium text-gray-900 underline hover:text-gray-700"
+                            >
+                                {auth.user
+                                    ? 'Open Candidate Dashboard'
+                                    : 'Register as Candidate'}{' '}
+                                &rarr;
+                            </Link>
+                        )}
                     </div>
-                </section>
+                </div>
+
+                <hr className="my-6 border-gray-300" />
+
+                {/* Employers Section */}
+                <div>
+                    <h2 className="text-lg font-bold text-gray-900">
+                        For Employers
+                    </h2>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700">
+                        <li>Register company profile for admin approval</li>
+                        <li>Create and publish versioned job vacancies</li>
+                        <li>List required and preferred criteria</li>
+                        <li>Open or close active job listings</li>
+                    </ul>
+                    <div className="mt-3">
+                        {auth.user && !canOpenWorkspace ? (
+                            <span className="text-xs text-gray-600">
+                                Employer account required for workspace access
+                            </span>
+                        ) : (
+                            <Link
+                                href={
+                                    auth.user
+                                        ? '/workspace'
+                                        : '/register?type=employer'
+                                }
+                                className="text-sm font-medium text-gray-900 underline hover:text-gray-700"
+                            >
+                                {auth.user
+                                    ? 'Open Employer Workspace'
+                                    : 'Register as Employer'}{' '}
+                                &rarr;
+                            </Link>
+                        )}
+                    </div>
+                </div>
+
+                <hr className="my-6 border-gray-300" />
+
+                <footer className="text-xs text-gray-600">
+                    Aptivra &mdash; BSCS Final Year Project
+                </footer>
             </main>
         </div>
     );

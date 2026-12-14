@@ -1,5 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Props = {
     passwordRules: string;
@@ -23,21 +26,68 @@ export default function Register({ passwordRules }: Props) {
         password: '',
         password_confirmation: '',
     });
+    const [clientErrors, setClientErrors] = useState<{
+        name?: string;
+        email?: string;
+        password?: string;
+        password_confirmation?: string;
+    }>({});
 
-    // Submit the registration form to Laravel (/register)
+    // Validate inputs in TypeScript/JavaScript before sending to Laravel (/register)
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
 
+        const nextErrors: {
+            name?: string;
+            email?: string;
+            password?: string;
+            password_confirmation?: string;
+        } = {};
+
+        if (data.name.trim().length < 2) {
+            nextErrors.name = 'Full name must be at least 2 characters.';
+        }
+
+        if (!data.email.trim()) {
+            nextErrors.email = 'Please enter your email address.';
+        } else if (!EMAIL_REGEX.test(data.email.trim())) {
+            nextErrors.email = 'Please enter a valid email address.';
+        }
+
+        if (!data.password) {
+            nextErrors.password = 'Please enter a password.';
+        } else if (data.password.length < 8) {
+            nextErrors.password = 'Password must be at least 8 characters.';
+        }
+
+        if (!data.password_confirmation) {
+            nextErrors.password_confirmation = 'Please confirm your password.';
+        } else if (data.password !== data.password_confirmation) {
+            nextErrors.password_confirmation = 'Passwords do not match.';
+        }
+
+        if (Object.keys(nextErrors).length > 0) {
+            setClientErrors(nextErrors);
+            return;
+        }
+
+        setClientErrors({});
         post('/register', {
             onSuccess: () => reset('password', 'password_confirmation'),
         });
     }
 
+    const nameError = clientErrors.name || errors.name;
+    const emailError = clientErrors.email || errors.email;
+    const passwordError = clientErrors.password || errors.password;
+    const confirmError =
+        clientErrors.password_confirmation || errors.password_confirmation;
+
     return (
         <>
             <Head title="Register" />
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
                 {/* Role Selection: Candidate vs Employer */}
                 <div>
                     <label className="mb-1.5 block text-sm font-medium text-gray-700">
@@ -45,9 +95,9 @@ export default function Register({ passwordRules }: Props) {
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                         <label
-                            className={`cursor-pointer rounded-md border p-3 ${
+                            className={`cursor-pointer rounded border p-3 ${
                                 data.account_type === 'candidate'
-                                    ? 'border-blue-600 bg-blue-50 text-blue-900'
+                                    ? 'border-gray-900 bg-gray-100 text-gray-900'
                                     : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                             }`}
                         >
@@ -70,9 +120,9 @@ export default function Register({ passwordRules }: Props) {
                         </label>
 
                         <label
-                            className={`cursor-pointer rounded-md border p-3 ${
+                            className={`cursor-pointer rounded border p-3 ${
                                 data.account_type === 'employer'
-                                    ? 'border-blue-600 bg-blue-50 text-blue-900'
+                                    ? 'border-gray-900 bg-gray-100 text-gray-900'
                                     : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                             }`}
                         >
@@ -114,17 +164,21 @@ export default function Register({ passwordRules }: Props) {
                         name="name"
                         type="text"
                         value={data.name}
-                        onChange={(e) => setData('name', e.target.value)}
+                        onChange={(e) => {
+                            setData('name', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                name: undefined,
+                            }));
+                        }}
                         required
                         autoFocus
                         autoComplete="name"
                         placeholder="Enter your full name"
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.name && (
-                        <p className="mt-1 text-xs text-red-600">
-                            {errors.name}
-                        </p>
+                    {nameError && (
+                        <p className="mt-1 text-xs text-red-600">{nameError}</p>
                     )}
                 </div>
 
@@ -141,15 +195,21 @@ export default function Register({ passwordRules }: Props) {
                         name="email"
                         type="email"
                         value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
+                        onChange={(e) => {
+                            setData('email', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                email: undefined,
+                            }));
+                        }}
                         required
                         autoComplete="email"
                         placeholder="yourname@gmail.com"
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.email && (
+                    {emailError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.email}
+                            {emailError}
                         </p>
                     )}
                 </div>
@@ -167,16 +227,22 @@ export default function Register({ passwordRules }: Props) {
                         name="password"
                         type="password"
                         value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
+                        onChange={(e) => {
+                            setData('password', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                password: undefined,
+                            }));
+                        }}
                         required
                         autoComplete="new-password"
                         placeholder="Enter password"
                         title={passwordRules}
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.password && (
+                    {passwordError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.password}
+                            {passwordError}
                         </p>
                     )}
                 </div>
@@ -194,17 +260,21 @@ export default function Register({ passwordRules }: Props) {
                         name="password_confirmation"
                         type="password"
                         value={data.password_confirmation}
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
-                        }
+                        onChange={(e) => {
+                            setData('password_confirmation', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                password_confirmation: undefined,
+                            }));
+                        }}
                         required
                         autoComplete="new-password"
                         placeholder="Re-enter password"
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.password_confirmation && (
+                    {confirmError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.password_confirmation}
+                            {confirmError}
                         </p>
                     )}
                 </div>
@@ -214,7 +284,7 @@ export default function Register({ passwordRules }: Props) {
                     type="submit"
                     disabled={processing}
                     data-test="register-user-button"
-                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                 >
                     {processing ? 'Creating account...' : 'Create Account'}
                 </button>
@@ -224,7 +294,7 @@ export default function Register({ passwordRules }: Props) {
                     Already have an account?{' '}
                     <Link
                         href="/login"
-                        className="font-medium text-blue-600 hover:underline"
+                        className="font-medium text-gray-900 underline"
                     >
                         Log in
                     </Link>

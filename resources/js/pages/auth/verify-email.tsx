@@ -29,7 +29,7 @@ export default function VerifyEmail({ status }: Props) {
 
                 {/* Confirmation message shown after clicking Resend */}
                 {status === 'verification-link-sent' && (
-                    <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+                    <div className="rounded border border-gray-300 bg-gray-100 p-3 text-sm text-gray-900">
                         A new verification link has been sent to your email
                         address.
                     </div>
@@ -39,7 +39,7 @@ export default function VerifyEmail({ status }: Props) {
                     <button
                         type="submit"
                         disabled={processing}
-                        className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                        className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                     >
                         {processing
                             ? 'Sending email...'

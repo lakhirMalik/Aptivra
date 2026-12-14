@@ -1,13 +1,4 @@
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Briefcase,
-    Building2,
-    CheckCircle,
-    Clock,
-    Plus,
-    ShieldAlert,
-} from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -52,14 +43,23 @@ export default function Workspace({ organizations, pending, isAdmin }: Props) {
     // Handle submitting a new company/organization
     function handleCreateCompany(e: FormEvent) {
         e.preventDefault();
-        if (!companyName.trim()) return;
+
+        const trimmed = companyName.trim();
+        if (!trimmed) {
+            setErrorMessage('Please enter a company name.');
+            return;
+        }
+        if (trimmed.length < 2) {
+            setErrorMessage('Company name must be at least 2 characters.');
+            return;
+        }
 
         setIsSubmitting(true);
         setErrorMessage('');
 
         router.post(
             '/organizations',
-            { name: companyName },
+            { name: trimmed },
             {
                 onSuccess: () => {
                     setCompanyName('');
@@ -84,103 +84,106 @@ export default function Workspace({ organizations, pending, isAdmin }: Props) {
         <>
             <Head title="Employer Workspace - Aptivra" />
 
-            <div className="mx-auto max-w-5xl space-y-6">
+            <div>
                 {/* Header */}
-                <div className="border-b border-gray-200 pb-4">
-                    <h1 className="text-2xl font-bold text-gray-900">
-                        Employer Workspace
-                    </h1>
-                    <p className="mt-1 text-sm text-gray-600">
-                        Manage your company organizations, publish vacancies,
-                        and review applicants.
-                    </p>
-                </div>
+                <h1 className="text-xl font-bold text-gray-900">
+                    Employer Workspace
+                </h1>
+                <p className="mt-1 text-sm text-gray-600">
+                    Create your company profile and manage job vacancies.
+                </p>
 
-                {/* Section 1: My Organizations List */}
-                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                    <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                        <Building2 className="size-5 text-blue-600" />
-                        <h2 className="text-lg font-bold text-gray-900">
-                            My Companies
-                        </h2>
-                    </div>
+                <hr className="my-6 border-gray-300" />
+
+                {/* Section 1: My Organizations Table */}
+                <div>
+                    <h2 className="text-base font-bold text-gray-900">
+                        My Companies
+                    </h2>
 
                     {organizations.length > 0 ? (
-                        <div className="mt-4 divide-y divide-gray-100">
-                            {organizations.map((org) => {
-                                const isApproved = org.status === 'approved';
-                                return (
-                                    <div
-                                        key={org.id}
-                                        className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
-                                    >
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-base font-semibold text-gray-900">
+                        <div className="mt-3 overflow-x-auto">
+                            <table className="w-full border-collapse border border-gray-300 text-left text-sm">
+                                <thead className="bg-gray-100">
+                                    <tr>
+                                        <th className="border border-gray-300 px-3 py-2">
+                                            Company
+                                        </th>
+                                        <th className="border border-gray-300 px-3 py-2">
+                                            Status
+                                        </th>
+                                        <th className="border border-gray-300 px-3 py-2">
+                                            Vacancies
+                                        </th>
+                                        <th className="border border-gray-300 px-3 py-2">
+                                            Created
+                                        </th>
+                                        <th className="border border-gray-300 px-3 py-2">
+                                            Action
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {organizations.map((org) => {
+                                        const isApproved =
+                                            org.status === 'approved';
+                                        return (
+                                            <tr key={org.id}>
+                                                <td className="border border-gray-300 px-3 py-2 font-medium text-gray-900">
                                                     {org.name}
-                                                </span>
-                                                <span
-                                                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                                        isApproved
-                                                            ? 'bg-green-100 text-green-800'
-                                                            : 'bg-yellow-100 text-yellow-800'
-                                                    }`}
-                                                >
-                                                    {org.status.toUpperCase()}
-                                                </span>
-                                            </div>
-                                            <p className="mt-1 text-xs text-gray-500">
-                                                Created on{' '}
-                                                {formatDate(org.created_at)}{' '}
-                                                &bull; {org.vacancies_count}{' '}
-                                                Vacancies
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            {isApproved ? (
-                                                <Link
-                                                    href={`/organizations/${org.id}/vacancies`}
-                                                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
-                                                >
-                                                    <Briefcase className="size-3.5" />{' '}
-                                                    Manage Vacancies
-                                                    <ArrowRight className="size-3.5" />
-                                                </Link>
-                                            ) : (
-                                                <span className="flex items-center gap-1 text-xs text-yellow-700">
-                                                    <Clock className="size-3.5" />{' '}
-                                                    Awaiting Admin Approval
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
+                                                </td>
+                                                <td className="border border-gray-300 px-3 py-2 text-gray-800">
+                                                    {org.status}
+                                                </td>
+                                                <td className="border border-gray-300 px-3 py-2 text-gray-700">
+                                                    {org.vacancies_count}
+                                                </td>
+                                                <td className="border border-gray-300 px-3 py-2 text-gray-700">
+                                                    {formatDate(org.created_at)}
+                                                </td>
+                                                <td className="border border-gray-300 px-3 py-2">
+                                                    {isApproved ? (
+                                                        <Link
+                                                            href={`/organizations/${org.id}/vacancies`}
+                                                            className="font-medium text-gray-900 underline"
+                                                        >
+                                                            Manage Vacancies
+                                                        </Link>
+                                                    ) : (
+                                                        <span className="text-xs text-gray-600">
+                                                            Awaiting Admin
+                                                            Approval
+                                                        </span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     ) : (
-                        <div className="mt-4 rounded-md border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
-                            You have not registered any companies yet. Use the
-                            form below to register your company.
-                        </div>
+                        <p className="mt-2 text-sm text-gray-600">
+                            You have not registered any companies yet.
+                        </p>
                     )}
                 </div>
 
+                <hr className="my-6 border-gray-300" />
+
                 {/* Section 2: Register New Company Form */}
-                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                    <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                        <Plus className="size-5 text-blue-600" />
-                        <h2 className="text-lg font-bold text-gray-900">
-                            Register a New Company
-                        </h2>
-                    </div>
+                <div>
+                    <h2 className="text-base font-bold text-gray-900">
+                        Register a New Company
+                    </h2>
 
                     <form
+                        noValidate
                         onSubmit={handleCreateCompany}
-                        className="mt-4 max-w-md space-y-4"
+                        className="mt-3 max-w-md space-y-3"
                     >
                         {errorMessage && (
-                            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                            <div className="border border-red-300 bg-red-50 p-3 text-xs text-red-700">
                                 {errorMessage}
                             </div>
                         )}
@@ -188,7 +191,7 @@ export default function Workspace({ organizations, pending, isAdmin }: Props) {
                         <div>
                             <label
                                 htmlFor="company-name"
-                                className="block text-xs font-semibold text-gray-700"
+                                className="block text-sm font-medium text-gray-800"
                             >
                                 Company / Organization Name
                             </label>
@@ -197,16 +200,16 @@ export default function Workspace({ organizations, pending, isAdmin }: Props) {
                                 type="text"
                                 value={companyName}
                                 onChange={(e) => setCompanyName(e.target.value)}
-                                placeholder="e.g. Acme Software Labs"
+                                placeholder="e.g. TechSoft Karachi"
                                 required
-                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
+                                className="mt-1 block w-full border border-gray-400 px-2.5 py-1.5 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                             />
                         </div>
 
                         <button
                             type="submit"
-                            disabled={isSubmitting || !companyName.trim()}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50"
+                            disabled={isSubmitting}
+                            className="bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
                         >
                             {isSubmitting
                                 ? 'Creating...'
@@ -215,43 +218,58 @@ export default function Workspace({ organizations, pending, isAdmin }: Props) {
                     </form>
                 </div>
 
-                {/* Section 3: Admin Approval Panel (Visible only to Admin users) */}
+                {/* Section 3: Admin Approval Table */}
                 {isAdmin && pending.length > 0 && (
-                    <div className="rounded-lg border border-yellow-200 bg-yellow-50/50 p-6 shadow-xs">
-                        <div className="flex items-center gap-2 border-b border-yellow-200 pb-3">
-                            <ShieldAlert className="size-5 text-yellow-700" />
-                            <h2 className="text-lg font-bold text-yellow-900">
-                                Admin Panel: Pending Approvals
-                            </h2>
-                        </div>
+                    <>
+                        <hr className="my-6 border-gray-300" />
 
-                        <div className="mt-4 divide-y divide-yellow-200">
-                            {pending.map((p) => (
-                                <div
-                                    key={p.id}
-                                    className="flex items-center justify-between py-3"
-                                >
-                                    <div>
-                                        <p className="font-semibold text-gray-900">
-                                            {p.name}
-                                        </p>
-                                        <p className="text-xs text-gray-500">
-                                            Submitted on{' '}
-                                            {formatDate(p.created_at)}
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleApprove(p.id)}
-                                        className="inline-flex items-center gap-1 rounded-md bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-green-700"
-                                    >
-                                        <CheckCircle className="size-3.5" />{' '}
-                                        Approve Company
-                                    </button>
-                                </div>
-                            ))}
+                        <div>
+                            <h2 className="text-base font-bold text-gray-900">
+                                Admin: Pending Company Approvals
+                            </h2>
+
+                            <div className="mt-3 overflow-x-auto">
+                                <table className="w-full border-collapse border border-gray-300 text-left text-sm">
+                                    <thead className="bg-gray-100">
+                                        <tr>
+                                            <th className="border border-gray-300 px-3 py-2">
+                                                Company
+                                            </th>
+                                            <th className="border border-gray-300 px-3 py-2">
+                                                Submitted
+                                            </th>
+                                            <th className="border border-gray-300 px-3 py-2">
+                                                Action
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {pending.map((p) => (
+                                            <tr key={p.id}>
+                                                <td className="border border-gray-300 px-3 py-2 font-medium text-gray-900">
+                                                    {p.name}
+                                                </td>
+                                                <td className="border border-gray-300 px-3 py-2 text-gray-700">
+                                                    {formatDate(p.created_at)}
+                                                </td>
+                                                <td className="border border-gray-300 px-3 py-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleApprove(p.id)
+                                                        }
+                                                        className="bg-gray-800 px-3 py-1 text-xs text-white hover:bg-gray-700"
+                                                    >
+                                                        Approve
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                    </div>
+                    </>
                 )}
             </div>
         </>

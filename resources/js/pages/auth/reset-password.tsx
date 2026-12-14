@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 type Props = {
@@ -16,21 +17,53 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
         password: '',
         password_confirmation: '',
     });
+    const [clientErrors, setClientErrors] = useState<{
+        password?: string;
+        password_confirmation?: string;
+    }>({});
 
-    // Send the new password to Laravel (/reset-password)
+    // Validate new password in TypeScript/JavaScript before sending to Laravel (/reset-password)
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
 
+        const nextErrors: {
+            password?: string;
+            password_confirmation?: string;
+        } = {};
+
+        if (!data.password) {
+            nextErrors.password = 'Please enter a new password.';
+        } else if (data.password.length < 8) {
+            nextErrors.password = 'Password must be at least 8 characters.';
+        }
+
+        if (!data.password_confirmation) {
+            nextErrors.password_confirmation =
+                'Please confirm your new password.';
+        } else if (data.password !== data.password_confirmation) {
+            nextErrors.password_confirmation = 'Passwords do not match.';
+        }
+
+        if (Object.keys(nextErrors).length > 0) {
+            setClientErrors(nextErrors);
+            return;
+        }
+
+        setClientErrors({});
         post('/reset-password', {
             onSuccess: () => reset('password', 'password_confirmation'),
         });
     }
 
+    const passwordError = clientErrors.password || errors.password;
+    const confirmError =
+        clientErrors.password_confirmation || errors.password_confirmation;
+
     return (
         <>
             <Head title="Reset password" />
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
                 <div>
                     <label
                         htmlFor="email"
@@ -45,7 +78,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         value={data.email}
                         readOnly
                         autoComplete="email"
-                        className="mt-1 block w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-700"
+                        className="mt-1 block w-full rounded border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-700"
                     />
                     {errors.email && (
                         <p className="mt-1 text-xs text-red-600">
@@ -66,17 +99,23 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         name="password"
                         type="password"
                         value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
+                        onChange={(e) => {
+                            setData('password', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                password: undefined,
+                            }));
+                        }}
                         required
                         autoFocus
                         autoComplete="new-password"
                         placeholder="Enter new password"
                         title={passwordRules}
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.password && (
+                    {passwordError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.password}
+                            {passwordError}
                         </p>
                     )}
                 </div>
@@ -93,17 +132,21 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         name="password_confirmation"
                         type="password"
                         value={data.password_confirmation}
-                        onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
-                        }
+                        onChange={(e) => {
+                            setData('password_confirmation', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                password_confirmation: undefined,
+                            }));
+                        }}
                         required
                         autoComplete="new-password"
                         placeholder="Re-enter new password"
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.password_confirmation && (
+                    {confirmError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.password_confirmation}
+                            {confirmError}
                         </p>
                     )}
                 </div>
@@ -112,7 +155,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                     type="submit"
                     disabled={processing}
                     data-test="reset-password-button"
-                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                 >
                     {processing ? 'Updating...' : 'Reset Password'}
                 </button>

@@ -13,19 +13,19 @@ export default function AuthLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex min-h-screen flex-col justify-center bg-gray-50 py-12 font-sans sm:px-6 lg:px-8">
+        <div className="flex min-h-screen flex-col justify-center bg-white py-10 font-sans text-gray-900 sm:px-6 lg:px-8">
             <div className="text-center sm:mx-auto sm:w-full sm:max-w-md">
                 {/* Application Logo linking back to homepage */}
                 <Link
                     href="/"
-                    className="inline-flex items-center justify-center"
+                    className="inline-flex items-center justify-center text-gray-900 hover:underline"
                 >
                     <AppLogo />
                 </Link>
 
                 {/* Page Title & Subtitle */}
                 {title && (
-                    <h2 className="mt-4 text-2xl font-bold tracking-tight text-gray-900">
+                    <h2 className="mt-3 text-xl font-bold text-gray-900">
                         {title}
                     </h2>
                 )}
@@ -34,9 +34,9 @@ export default function AuthLayout({
                 )}
             </div>
 
-            {/* Central White Card Container for the Auth Form */}
-            <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
-                <div className="rounded-lg border border-gray-200 bg-white px-6 py-8 shadow-xs sm:px-10">
+            {/* Simple Bordered Auth Form Box */}
+            <div className="mt-5 sm:mx-auto sm:w-full sm:max-w-md">
+                <div className="border border-gray-300 bg-white p-6">
                     {children}
                 </div>
             </div>

@@ -6,6 +6,10 @@ import type { FormEvent } from 'react';
 // Shown during login if the user enabled 2FA on their account.
 export default function TwoFactorChallenge() {
     const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+    const [clientErrors, setClientErrors] = useState<{
+        code?: string;
+        recovery_code?: string;
+    }>({});
 
     const { data, setData, post, processing, errors, clearErrors, reset } =
         useForm({
@@ -23,20 +27,40 @@ export default function TwoFactorChallenge() {
     // Switch between 6-digit app code and backup recovery code
     function toggleMode() {
         setUseRecoveryCode(!useRecoveryCode);
+        setClientErrors({});
         clearErrors();
         reset();
     }
 
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
+
+        if (useRecoveryCode) {
+            if (!data.recovery_code.trim()) {
+                setClientErrors({
+                    recovery_code: 'Please enter a recovery code.',
+                });
+                return;
+            }
+        } else if (!/^\d{6}$/.test(data.code.trim())) {
+            setClientErrors({
+                code: 'Please enter the 6-digit numeric code.',
+            });
+            return;
+        }
+
+        setClientErrors({});
         post('/two-factor-challenge');
     }
+
+    const codeError = clientErrors.code || errors.code;
+    const recoveryError = clientErrors.recovery_code || errors.recovery_code;
 
     return (
         <>
             <Head title="Two-factor authentication" />
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
                 {useRecoveryCode ? (
                     <div>
                         <label
@@ -50,17 +74,21 @@ export default function TwoFactorChallenge() {
                             name="recovery_code"
                             type="text"
                             value={data.recovery_code}
-                            onChange={(e) =>
-                                setData('recovery_code', e.target.value)
-                            }
+                            onChange={(e) => {
+                                setData('recovery_code', e.target.value);
+                                setClientErrors((prev) => ({
+                                    ...prev,
+                                    recovery_code: undefined,
+                                }));
+                            }}
                             required
                             autoFocus
                             placeholder="Enter recovery code"
-                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                            className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                         />
-                        {errors.recovery_code && (
+                        {recoveryError && (
                             <p className="mt-1 text-xs text-red-600">
-                                {errors.recovery_code}
+                                {recoveryError}
                             </p>
                         )}
                     </div>
@@ -79,15 +107,21 @@ export default function TwoFactorChallenge() {
                             inputMode="numeric"
                             maxLength={6}
                             value={data.code}
-                            onChange={(e) => setData('code', e.target.value)}
+                            onChange={(e) => {
+                                setData('code', e.target.value);
+                                setClientErrors((prev) => ({
+                                    ...prev,
+                                    code: undefined,
+                                }));
+                            }}
                             required
                             autoFocus
                             placeholder="123456"
-                            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-center text-base tracking-widest text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                            className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-center text-base tracking-widest text-gray-900 focus:border-gray-900 focus:outline-hidden"
                         />
-                        {errors.code && (
+                        {codeError && (
                             <p className="mt-1 text-xs text-red-600">
-                                {errors.code}
+                                {codeError}
                             </p>
                         )}
                     </div>
@@ -96,7 +130,7 @@ export default function TwoFactorChallenge() {
                 <button
                     type="submit"
                     disabled={processing}
-                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                 >
                     {processing ? 'Verifying...' : 'Continue'}
                 </button>
@@ -105,7 +139,7 @@ export default function TwoFactorChallenge() {
                     <button
                         type="button"
                         onClick={toggleMode}
-                        className="text-sm font-medium text-blue-600 hover:underline"
+                        className="text-sm font-medium text-gray-900 underline"
                     >
                         {useRecoveryCode
                             ? 'Use authenticator code instead'

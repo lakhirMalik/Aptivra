@@ -3,11 +3,18 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Auth } from '@/types';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // Profile Settings Page
 // Allows the user to update their name/email or permanently delete their account.
 export default function Profile() {
     const { auth } = usePage<{ auth: Auth }>().props;
     const [showDeleteBox, setShowDeleteBox] = useState(false);
+    const [clientProfileErrors, setClientProfileErrors] = useState<{
+        name?: string;
+        email?: string;
+    }>({});
+    const [clientDeleteError, setClientDeleteError] = useState<string>('');
 
     // Form state for updating profile info
     const profileForm = useForm({
@@ -20,31 +27,61 @@ export default function Profile() {
         password: '',
     });
 
-    // Save updated name and email to Laravel (PATCH /settings/profile)
+    // Validate name & email in TypeScript/JavaScript before sending to Laravel (PATCH /settings/profile)
     function handleUpdateProfile(e: FormEvent) {
         e.preventDefault();
+
+        const nextErrors: { name?: string; email?: string } = {};
+        if (profileForm.data.name.trim().length < 2) {
+            nextErrors.name = 'Full name must be at least 2 characters.';
+        }
+        if (!profileForm.data.email.trim()) {
+            nextErrors.email = 'Please enter your email address.';
+        } else if (!EMAIL_REGEX.test(profileForm.data.email.trim())) {
+            nextErrors.email = 'Please enter a valid email address.';
+        }
+
+        if (Object.keys(nextErrors).length > 0) {
+            setClientProfileErrors(nextErrors);
+            return;
+        }
+
+        setClientProfileErrors({});
         profileForm.patch('/settings/profile', {
             preserveScroll: true,
         });
     }
 
-    // Permanently delete account (DELETE /settings/profile)
+    // Validate password before deleting account (DELETE /settings/profile)
     function handleDeleteAccount(e: FormEvent) {
         e.preventDefault();
+
+        if (!deleteForm.data.password) {
+            setClientDeleteError(
+                'Please enter your current password to confirm.',
+            );
+            return;
+        }
+
+        setClientDeleteError('');
         deleteForm.delete('/settings/profile', {
             preserveScroll: true,
             onError: () => deleteForm.reset('password'),
         });
     }
 
+    const nameError = clientProfileErrors.name || profileForm.errors.name;
+    const emailError = clientProfileErrors.email || profileForm.errors.email;
+    const deletePasswordError = clientDeleteError || deleteForm.errors.password;
+
     return (
         <>
             <Head title="Profile settings" />
 
-            <div className="space-y-8">
+            <div className="space-y-6">
                 {/* Update Name & Email Section */}
                 <div>
-                    <h2 className="text-lg font-bold text-gray-900">
+                    <h2 className="text-base font-bold text-gray-900">
                         Profile Information
                     </h2>
                     <p className="mt-1 text-sm text-gray-600">
@@ -52,6 +89,7 @@ export default function Profile() {
                     </p>
 
                     <form
+                        noValidate
                         onSubmit={handleUpdateProfile}
                         className="mt-4 max-w-md space-y-4"
                     >
@@ -68,14 +106,18 @@ export default function Profile() {
                                 type="text"
                                 required
                                 value={profileForm.data.name}
-                                onChange={(e) =>
-                                    profileForm.setData('name', e.target.value)
-                                }
-                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                                onChange={(e) => {
+                                    profileForm.setData('name', e.target.value);
+                                    setClientProfileErrors((prev) => ({
+                                        ...prev,
+                                        name: undefined,
+                                    }));
+                                }}
+                                className="mt-1 block w-full border border-gray-400 px-2.5 py-1.5 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                             />
-                            {profileForm.errors.name && (
-                                <p className="mt-1 text-xs text-red-600">
-                                    {profileForm.errors.name}
+                            {nameError && (
+                                <p className="mt-1 text-xs text-red-700">
+                                    {nameError}
                                 </p>
                             )}
                         </div>
@@ -93,14 +135,21 @@ export default function Profile() {
                                 type="email"
                                 required
                                 value={profileForm.data.email}
-                                onChange={(e) =>
-                                    profileForm.setData('email', e.target.value)
-                                }
-                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                                onChange={(e) => {
+                                    profileForm.setData(
+                                        'email',
+                                        e.target.value,
+                                    );
+                                    setClientProfileErrors((prev) => ({
+                                        ...prev,
+                                        email: undefined,
+                                    }));
+                                }}
+                                className="mt-1 block w-full border border-gray-400 px-2.5 py-1.5 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                             />
-                            {profileForm.errors.email && (
-                                <p className="mt-1 text-xs text-red-600">
-                                    {profileForm.errors.email}
+                            {emailError && (
+                                <p className="mt-1 text-xs text-red-700">
+                                    {emailError}
                                 </p>
                             )}
                         </div>
@@ -110,13 +159,13 @@ export default function Profile() {
                                 type="submit"
                                 disabled={profileForm.processing}
                                 data-test="update-profile-button"
-                                className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                                className="bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
                             >
                                 {profileForm.processing ? 'Saving...' : 'Save'}
                             </button>
 
                             {profileForm.recentlySuccessful && (
-                                <span className="text-sm font-medium text-green-700">
+                                <span className="text-sm font-medium text-gray-800">
                                     Saved!
                                 </span>
                             )}
@@ -124,9 +173,11 @@ export default function Profile() {
                     </form>
                 </div>
 
+                <hr className="border-gray-300" />
+
                 {/* Delete Account Section */}
-                <div className="border-t border-gray-200 pt-6">
-                    <h2 className="text-lg font-bold text-red-700">
+                <div>
+                    <h2 className="text-base font-bold text-red-700">
                         Delete Account
                     </h2>
                     <p className="mt-1 text-sm text-gray-600">
@@ -138,14 +189,15 @@ export default function Profile() {
                         <button
                             type="button"
                             onClick={() => setShowDeleteBox(true)}
-                            className="mt-4 rounded-md border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                            className="mt-4 border border-red-400 bg-white px-3.5 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
                         >
                             Delete Account
                         </button>
                     ) : (
                         <form
+                            noValidate
                             onSubmit={handleDeleteAccount}
-                            className="mt-4 max-w-md space-y-3 rounded-md border border-red-200 bg-red-50 p-4"
+                            className="mt-4 max-w-md space-y-3 border border-red-300 bg-red-50 p-4"
                         >
                             <p className="text-sm font-medium text-red-800">
                                 Enter your password to confirm account deletion:
@@ -155,25 +207,26 @@ export default function Profile() {
                                 name="password"
                                 required
                                 value={deleteForm.data.password}
-                                onChange={(e) =>
+                                onChange={(e) => {
                                     deleteForm.setData(
                                         'password',
                                         e.target.value,
-                                    )
-                                }
+                                    );
+                                    setClientDeleteError('');
+                                }}
                                 placeholder="Current password"
-                                className="block w-full rounded-md border border-red-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-red-600 focus:outline-hidden"
+                                className="block w-full border border-red-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-red-600 focus:outline-hidden"
                             />
-                            {deleteForm.errors.password && (
+                            {deletePasswordError && (
                                 <p className="text-xs text-red-700">
-                                    {deleteForm.errors.password}
+                                    {deletePasswordError}
                                 </p>
                             )}
                             <div className="flex items-center gap-2">
                                 <button
                                     type="submit"
                                     disabled={deleteForm.processing}
-                                    className="rounded-md bg-red-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                                    className="bg-red-700 px-3.5 py-1.5 text-sm text-white hover:bg-red-800 disabled:opacity-50"
                                 >
                                     {deleteForm.processing
                                         ? 'Deleting...'
@@ -183,10 +236,11 @@ export default function Profile() {
                                     type="button"
                                     onClick={() => {
                                         setShowDeleteBox(false);
+                                        setClientDeleteError('');
                                         deleteForm.reset();
                                         deleteForm.clearErrors();
                                     }}
-                                    className="rounded-md border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                    className="border border-gray-400 bg-white px-3.5 py-1.5 text-sm text-gray-800 hover:bg-gray-100"
                                 >
                                     Cancel
                                 </button>

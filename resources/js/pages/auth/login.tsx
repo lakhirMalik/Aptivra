@@ -1,5 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Props = {
     status?: string;
@@ -15,15 +18,39 @@ export default function Login({ status, canResetPassword }: Props) {
         password: '',
         remember: false,
     });
+    const [clientErrors, setClientErrors] = useState<{
+        email?: string;
+        password?: string;
+    }>({});
 
-    // Send login credentials to Laravel (/login)
+    // Validate inputs in TypeScript/JavaScript before sending to Laravel (/login)
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
 
+        const nextErrors: { email?: string; password?: string } = {};
+        if (!data.email.trim()) {
+            nextErrors.email = 'Please enter your email address.';
+        } else if (!EMAIL_REGEX.test(data.email.trim())) {
+            nextErrors.email = 'Please enter a valid email address.';
+        }
+
+        if (!data.password) {
+            nextErrors.password = 'Please enter your password.';
+        }
+
+        if (Object.keys(nextErrors).length > 0) {
+            setClientErrors(nextErrors);
+            return;
+        }
+
+        setClientErrors({});
         post('/login', {
             onFinish: () => reset('password'),
         });
     }
+
+    const emailError = clientErrors.email || errors.email;
+    const passwordError = clientErrors.password || errors.password;
 
     return (
         <>
@@ -31,12 +58,12 @@ export default function Login({ status, canResetPassword }: Props) {
 
             {/* Status banner (for example after resetting password) */}
             {status && (
-                <div className="mb-4 rounded-md border border-green-200 bg-green-50 p-3 text-center text-sm text-green-700">
+                <div className="mb-4 rounded border border-gray-300 bg-gray-100 p-3 text-center text-sm text-gray-900">
                     {status}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
                 {/* Email Field */}
                 <div>
                     <label
@@ -50,16 +77,22 @@ export default function Login({ status, canResetPassword }: Props) {
                         name="email"
                         type="email"
                         value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
+                        onChange={(e) => {
+                            setData('email', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                email: undefined,
+                            }));
+                        }}
                         required
                         autoFocus
                         autoComplete="email"
                         placeholder="yourname@gmail.com"
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.email && (
+                    {emailError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.email}
+                            {emailError}
                         </p>
                     )}
                 </div>
@@ -76,7 +109,7 @@ export default function Login({ status, canResetPassword }: Props) {
                         {canResetPassword && (
                             <Link
                                 href="/forgot-password"
-                                className="text-xs font-medium text-blue-600 hover:underline"
+                                className="text-xs font-medium text-gray-900 underline"
                             >
                                 Forgot password?
                             </Link>
@@ -87,15 +120,21 @@ export default function Login({ status, canResetPassword }: Props) {
                         name="password"
                         type="password"
                         value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
+                        onChange={(e) => {
+                            setData('password', e.target.value);
+                            setClientErrors((prev) => ({
+                                ...prev,
+                                password: undefined,
+                            }));
+                        }}
                         required
                         autoComplete="current-password"
                         placeholder="Enter your password"
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.password && (
+                    {passwordError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.password}
+                            {passwordError}
                         </p>
                     )}
                 </div>
@@ -108,7 +147,7 @@ export default function Login({ status, canResetPassword }: Props) {
                         type="checkbox"
                         checked={data.remember}
                         onChange={(e) => setData('remember', e.target.checked)}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
+                        className="rounded border-gray-300 text-gray-900 focus:ring-gray-900"
                     />
                     <label htmlFor="remember" className="text-sm text-gray-700">
                         Remember me
@@ -120,7 +159,7 @@ export default function Login({ status, canResetPassword }: Props) {
                     type="submit"
                     disabled={processing}
                     data-test="login-button"
-                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                 >
                     {processing ? 'Logging in...' : 'Log in'}
                 </button>
@@ -130,7 +169,7 @@ export default function Login({ status, canResetPassword }: Props) {
                     Don&apos;t have an account?{' '}
                     <Link
                         href="/register"
-                        className="font-medium text-blue-600 hover:underline"
+                        className="font-medium text-gray-900 underline"
                     >
                         Create an account
                     </Link>

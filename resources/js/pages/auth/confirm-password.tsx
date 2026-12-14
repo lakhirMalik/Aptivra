@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 // Confirm Password Page
@@ -7,20 +8,29 @@ export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({
         password: '',
     });
+    const [clientPasswordError, setClientPasswordError] = useState<string>('');
 
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
 
+        if (!data.password) {
+            setClientPasswordError('Please enter your password.');
+            return;
+        }
+
+        setClientPasswordError('');
         post('/user/confirm-password', {
             onSuccess: () => reset('password'),
         });
     }
 
+    const passwordError = clientPasswordError || errors.password;
+
     return (
         <>
             <Head title="Confirm password" />
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
                 <div>
                     <label
                         htmlFor="password"
@@ -33,16 +43,19 @@ export default function ConfirmPassword() {
                         name="password"
                         type="password"
                         value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
+                        onChange={(e) => {
+                            setData('password', e.target.value);
+                            setClientPasswordError('');
+                        }}
                         required
                         autoFocus
                         autoComplete="current-password"
                         placeholder="Enter your password"
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-hidden"
+                        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-hidden"
                     />
-                    {errors.password && (
+                    {passwordError && (
                         <p className="mt-1 text-xs text-red-600">
-                            {errors.password}
+                            {passwordError}
                         </p>
                     )}
                 </div>
@@ -51,7 +64,7 @@ export default function ConfirmPassword() {
                     type="submit"
                     disabled={processing}
                     data-test="confirm-password-button"
-                    className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
                 >
                     {processing ? 'Checking...' : 'Confirm Password'}
                 </button>

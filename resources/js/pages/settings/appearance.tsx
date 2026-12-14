@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import { Monitor, Moon, Sun } from 'lucide-react';
 import type { Appearance as AppearanceMode } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
 
@@ -11,11 +10,10 @@ export default function Appearance() {
     const options: {
         value: AppearanceMode;
         label: string;
-        icon: typeof Sun;
     }[] = [
-        { value: 'light', label: 'Light', icon: Sun },
-        { value: 'dark', label: 'Dark', icon: Moon },
-        { value: 'system', label: 'System', icon: Monitor },
+        { value: 'light', label: 'Light' },
+        { value: 'dark', label: 'Dark' },
+        { value: 'system', label: 'System' },
     ];
 
     return (
@@ -24,7 +22,7 @@ export default function Appearance() {
 
             <div className="space-y-4">
                 <div>
-                    <h2 className="text-lg font-bold text-gray-900">
+                    <h2 className="text-base font-bold text-gray-900">
                         Appearance
                     </h2>
                     <p className="mt-1 text-sm text-gray-600">
@@ -34,7 +32,6 @@ export default function Appearance() {
 
                 <div className="flex flex-wrap gap-2">
                     {options.map((item) => {
-                        const Icon = item.icon;
                         const isSelected = appearance === item.value;
 
                         return (
@@ -42,14 +39,13 @@ export default function Appearance() {
                                 key={item.value}
                                 type="button"
                                 onClick={() => updateAppearance(item.value)}
-                                className={`inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium ${
+                                className={`rounded border px-4 py-2 text-sm font-medium ${
                                     isSelected
-                                        ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                        : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                                        ? 'border-gray-900 bg-gray-900 text-white'
+                                        : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-100'
                                 }`}
                             >
-                                <Icon className="size-4" />
-                                <span>{item.label}</span>
+                                {item.label}
                             </button>
                         );
                     })}

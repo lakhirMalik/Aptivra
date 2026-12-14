@@ -1,13 +1,4 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    BookOpen,
-    Briefcase,
-    Building2,
-    Clock,
-    FileText,
-    UploadCloud,
-} from 'lucide-react';
 
 // Types for data supplied by DashboardController
 type Org = {
@@ -71,16 +62,10 @@ export default function Dashboard({
     const { auth } = usePage<{ auth: { user: { name: string } } }>().props;
     const userName = auth.user.name;
 
-    let cvBadgeStyle = 'border-green-200 bg-green-50 text-green-700';
-    if (
-        cvDocument?.status === 'infected' ||
-        cvDocument?.status === 'scan_unavailable' ||
-        cvDocument?.status === 'failed_unreadable'
-    ) {
-        cvBadgeStyle = 'border-red-200 bg-red-50 text-red-700';
-    } else if (cvDocument?.status === 'needs_clarification') {
-        cvBadgeStyle = 'border-yellow-200 bg-yellow-50 text-yellow-800';
-    }
+    const totalVacancies = organizations.reduce(
+        (sum, o) => sum + o.vacancies_count,
+        0,
+    );
 
     return (
         <>
@@ -92,247 +77,185 @@ export default function Dashboard({
                 }
             />
 
-            <div className="mx-auto max-w-5xl space-y-6">
-                {/* Header Section */}
-                <div className="flex flex-col gap-2 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Welcome, {userName}
-                        </h1>
-                        <p className="text-sm text-gray-600">
-                            {isEmployer
-                                ? 'Employer Workspace & Job Vacancy Management'
-                                : 'Candidate Dashboard for CV Upload, Career Prep, and Jobs'}
-                        </p>
-                    </div>
+            <div>
+                {/* Header */}
+                <h1 className="text-xl font-bold text-gray-900">
+                    Welcome, {userName}
+                </h1>
+                <p className="mt-1 text-sm text-gray-600">
+                    Role: {isEmployer ? 'Employer' : 'Candidate'}
+                </p>
 
-                    <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                        {isEmployer ? 'Employer Account' : 'Candidate Account'}
-                    </span>
-                </div>
+                <hr className="my-6 border-gray-300" />
 
                 {/* ---------------- EMPLOYER DASHBOARD VIEW ---------------- */}
                 {isEmployer ? (
-                    <div className="space-y-6">
-                        {/* Quick Overview Cards */}
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-xs">
-                                <div className="flex items-center gap-3">
-                                    <div className="rounded-md bg-blue-50 p-2 text-blue-600">
-                                        <Building2 className="size-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs font-medium text-gray-500">
-                                            My Companies
-                                        </p>
-                                        <p className="text-2xl font-bold text-gray-900">
-                                            {organizations.length}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
+                    <div className="space-y-4">
+                        <p className="text-sm text-gray-800">
+                            <strong>My Companies:</strong>{' '}
+                            {organizations.length} &nbsp;|&nbsp;{' '}
+                            <strong>Total Vacancies:</strong> {totalVacancies}
+                        </p>
 
-                            <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-xs">
-                                <div className="flex items-center gap-3">
-                                    <div className="rounded-md bg-gray-100 p-2 text-gray-700">
-                                        <Briefcase className="size-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs font-medium text-gray-500">
-                                            Total Vacancies Posted
-                                        </p>
-                                        <p className="text-2xl font-bold text-gray-900">
-                                            {organizations.reduce(
-                                                (sum, o) =>
-                                                    sum + o.vacancies_count,
-                                                0,
-                                            )}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <p className="text-sm text-gray-600">
+                            Create your company profile, check admin approval
+                            status, and post job vacancies in your workspace.
+                        </p>
 
-                        {/* Employer Action Box */}
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                            <h2 className="text-lg font-bold text-gray-900">
-                                Manage Your Workspaces & Vacancies
-                            </h2>
-                            <p className="mt-1 text-sm text-gray-600">
-                                Create an organization profile, set vacancy
-                                criteria, and review candidate applications from
-                                your dedicated workspace.
-                            </p>
-
-                            <div className="mt-5 flex flex-wrap gap-3">
-                                <Link
-                                    href="/workspace"
-                                    className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
-                                >
-                                    <Building2 className="size-4" /> Go to
-                                    Employer Workspace
-                                </Link>
-                            </div>
+                        <div>
+                            <Link
+                                href="/workspace"
+                                className="inline-block bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700"
+                            >
+                                Open Employer Workspace
+                            </Link>
                         </div>
                     </div>
                 ) : (
                     /* ---------------- CANDIDATE DASHBOARD VIEW ---------------- */
-                    <div className="space-y-6">
-                        {/* 1. CV Upload & Safety Status Card */}
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                                <div className="flex items-center gap-2">
-                                    <FileText className="size-5 text-blue-600" />
-                                    <h2 className="text-lg font-bold text-gray-900">
-                                        My CV &amp; Safety Scan
-                                    </h2>
-                                </div>
-                                {cvDocument && (
-                                    <span
-                                        className={`rounded-md border px-2.5 py-1 text-xs font-semibold uppercase ${cvBadgeStyle}`}
-                                    >
-                                        {cvDocument.status.replace('_', ' ')}
-                                    </span>
-                                )}
-                            </div>
+                    <div>
+                        {/* 1. My CV */}
+                        <div>
+                            <h2 className="text-base font-bold text-gray-900">
+                                My CV
+                            </h2>
 
                             {cvDocument ? (
-                                <div className="mt-4 flex flex-col gap-4 rounded-md border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div>
-                                        <p className="font-semibold text-gray-900">
-                                            {cvDocument.original_name}
-                                        </p>
-                                        <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-500">
-                                            <Clock className="size-3.5" />
-                                            Auto-expires on{' '}
-                                            {formatDateTime(
-                                                cvDocument.expires_at,
-                                            )}
-                                        </p>
-                                        {cvDocument.failure_reason && (
-                                            <p className="mt-1 text-xs text-red-600">
-                                                {cvDocument.failure_reason}
-                                            </p>
-                                        )}
-                                    </div>
-                                    <Link
-                                        href="/cv-upload"
-                                        className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                    >
-                                        Manage CV{' '}
-                                        <ArrowRight className="size-3.5" />
-                                    </Link>
-                                </div>
-                            ) : (
-                                <div className="mt-4 rounded-md border border-dashed border-gray-300 p-6 text-center">
-                                    <UploadCloud className="mx-auto size-8 text-gray-400" />
-                                    <p className="mt-2 text-sm font-medium text-gray-700">
-                                        No CV uploaded yet
+                                <div className="mt-2 space-y-1 text-sm text-gray-800">
+                                    <p>
+                                        <strong>File:</strong>{' '}
+                                        {cvDocument.original_name} &nbsp;|&nbsp;{' '}
+                                        <strong>Status:</strong>{' '}
+                                        {cvDocument.status.replace('_', ' ')}{' '}
+                                        &nbsp;|&nbsp; <strong>Expires:</strong>{' '}
+                                        {formatDateTime(cvDocument.expires_at)}
                                     </p>
-                                    <p className="text-xs text-gray-500">
-                                        Upload your PDF or DOCX CV to scan it
-                                        and extract your details.
-                                    </p>
-                                    <div className="mt-4">
+                                    {cvDocument.failure_reason && (
+                                        <p className="text-red-700">
+                                            {cvDocument.failure_reason}
+                                        </p>
+                                    )}
+                                    <p className="pt-1">
                                         <Link
                                             href="/cv-upload"
-                                            className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                                            className="font-medium text-gray-900 underline hover:text-gray-700"
                                         >
-                                            <UploadCloud className="size-3.5" />{' '}
-                                            Upload CV
+                                            Manage CV &rarr;
                                         </Link>
-                                    </div>
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="mt-2 space-y-2 text-sm text-gray-700">
+                                    <p>No CV uploaded yet.</p>
+                                    <Link
+                                        href="/cv-upload"
+                                        className="inline-block bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700"
+                                    >
+                                        Upload CV
+                                    </Link>
                                 </div>
                             )}
                         </div>
 
+                        <hr className="my-6 border-gray-300" />
+
                         {/* 2. Career Preparation */}
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                            <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                                <BookOpen className="size-5 text-blue-600" />
-                                <h2 className="text-lg font-bold text-gray-900">
-                                    Career Preparation &amp; Practice
-                                </h2>
-                            </div>
-                            <p className="mt-2 text-sm text-gray-600">
-                                Study required skills and practice multiple
-                                choice quizzes for the 3 curated role families:
+                        <div>
+                            <h2 className="text-base font-bold text-gray-900">
+                                Career Preparation
+                            </h2>
+                            <p className="mt-1 text-sm text-gray-600">
+                                Practice technical MCQs across the supported
+                                role categories:
                             </p>
 
-                            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-800">
                                 {jobFamilies.map((family) => (
-                                    <div
-                                        key={family.id}
-                                        className="rounded-md border border-gray-200 bg-gray-50 p-3"
-                                    >
-                                        <p className="text-sm font-semibold text-gray-900">
-                                            {family.name}
-                                        </p>
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            Study syllabus &amp; practice quiz
-                                        </p>
-                                    </div>
+                                    <li key={family.id}>{family.name}</li>
                                 ))}
-                            </div>
+                            </ul>
 
-                            <div className="mt-4 pt-2">
+                            <div className="mt-3">
                                 <Link
                                     href="/preparation"
-                                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                                    className="text-sm font-medium text-gray-900 underline hover:text-gray-700"
                                 >
-                                    <BookOpen className="size-4" /> Start Career
-                                    Preparation
+                                    Open Practice Quiz &rarr;
                                 </Link>
                             </div>
                         </div>
 
-                        {/* 3. Recent Job Vacancies */}
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                                <div className="flex items-center gap-2">
-                                    <Briefcase className="size-5 text-blue-600" />
-                                    <h2 className="text-lg font-bold text-gray-900">
-                                        Latest Open Vacancies
-                                    </h2>
-                                </div>
+                        <hr className="my-6 border-gray-300" />
+
+                        {/* 3. Latest Open Vacancies */}
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-base font-bold text-gray-900">
+                                    Latest Open Vacancies
+                                </h2>
                                 <Link
                                     href="/jobs"
-                                    className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                                    className="text-sm font-medium text-gray-900 underline hover:text-gray-700"
                                 >
                                     View All Jobs &rarr;
                                 </Link>
                             </div>
 
                             {recentJobs.length > 0 ? (
-                                <div className="mt-4 divide-y divide-gray-100">
-                                    {recentJobs.map((job) => (
-                                        <div
-                                            key={job.id}
-                                            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                                        >
-                                            <div>
-                                                <p className="font-semibold text-gray-900">
-                                                    {job.title ||
-                                                        'Untitled Vacancy'}
-                                                </p>
-                                                <p className="text-xs text-gray-500">
-                                                    {job.organization} &bull;{' '}
-                                                    {job.job_family} &bull;{' '}
-                                                    {job.criteria_count}{' '}
+                                <div className="mt-3 overflow-x-auto">
+                                    <table className="w-full border-collapse border border-gray-300 text-left text-sm">
+                                        <thead className="bg-gray-100">
+                                            <tr>
+                                                <th className="border border-gray-300 px-3 py-2">
+                                                    Title
+                                                </th>
+                                                <th className="border border-gray-300 px-3 py-2">
+                                                    Company
+                                                </th>
+                                                <th className="border border-gray-300 px-3 py-2">
+                                                    Category
+                                                </th>
+                                                <th className="border border-gray-300 px-3 py-2">
                                                     Criteria
-                                                </p>
-                                            </div>
-                                            <Link
-                                                href={`/jobs/${job.id}`}
-                                                className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                            >
-                                                View Details
-                                            </Link>
-                                        </div>
-                                    ))}
+                                                </th>
+                                                <th className="border border-gray-300 px-3 py-2">
+                                                    Action
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {recentJobs.map((job) => (
+                                                <tr key={job.id}>
+                                                    <td className="border border-gray-300 px-3 py-2 font-medium text-gray-900">
+                                                        {job.title ||
+                                                            'Untitled Vacancy'}
+                                                    </td>
+                                                    <td className="border border-gray-300 px-3 py-2 text-gray-700">
+                                                        {job.organization ||
+                                                            'Company'}
+                                                    </td>
+                                                    <td className="border border-gray-300 px-3 py-2 text-gray-700">
+                                                        {job.job_family ||
+                                                            'General'}
+                                                    </td>
+                                                    <td className="border border-gray-300 px-3 py-2 text-gray-700">
+                                                        {job.criteria_count}
+                                                    </td>
+                                                    <td className="border border-gray-300 px-3 py-2">
+                                                        <Link
+                                                            href={`/jobs/${job.id}`}
+                                                            className="font-medium text-gray-900 underline"
+                                                        >
+                                                            View
+                                                        </Link>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
                                 </div>
                             ) : (
-                                <p className="mt-4 text-xs text-gray-500">
+                                <p className="mt-2 text-sm text-gray-600">
                                     No open vacancies posted yet.
                                 </p>
                             )}

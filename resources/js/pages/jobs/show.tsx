@@ -1,13 +1,4 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Building2,
-    CheckCircle,
-    FileText,
-    LogIn,
-    Sparkles,
-    User as UserIcon,
-} from 'lucide-react';
 
 // Type definitions for criteria and vacancy details
 interface Criterion {
@@ -70,194 +61,117 @@ export default function JobShow({ vacancy }: Props) {
         <>
             <Head title={`${vacancy.title} - Aptivra`} />
 
-            <div className="mx-auto max-w-5xl space-y-4">
+            <div>
                 <div>
                     <Link
                         href="/jobs"
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline"
+                        className="text-sm font-medium text-gray-900 underline hover:text-gray-700"
                     >
-                        <ArrowLeft className="size-4" /> Back to all jobs
+                        &larr; Back to Jobs
                     </Link>
                 </div>
 
-                <div className="grid gap-6 lg:grid-cols-3">
-                    {/* Left Column (2 Cols): Job Details & Criteria */}
-                    <div className="space-y-6 lg:col-span-2">
-                        {/* Job Overview Card */}
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
-                                <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                                    {vacancy.job_family ?? 'General'}
-                                </span>
-                                {vacancy.published_at && (
-                                    <span className="text-xs text-gray-500">
-                                        Published on{' '}
-                                        {formatDate(vacancy.published_at)}
-                                    </span>
-                                )}
-                            </div>
+                {/* Title & Overview */}
+                <div className="mt-4">
+                    <h1 className="text-xl font-bold text-gray-900">
+                        {vacancy.title}
+                    </h1>
+                    <p className="mt-1 text-sm text-gray-600">
+                        {vacancy.organization || 'Company'} &nbsp;|&nbsp;{' '}
+                        {vacancy.job_family ?? 'General'}
+                        {vacancy.published_at &&
+                            ` | Published ${formatDate(vacancy.published_at)}`}
+                    </p>
 
-                            <h1 className="mt-4 text-2xl font-bold text-gray-900">
-                                {vacancy.title}
-                            </h1>
+                    <div className="mt-4">
+                        <h2 className="text-base font-bold text-gray-900">
+                            Description
+                        </h2>
+                        <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-gray-800">
+                            {vacancy.description}
+                        </p>
+                    </div>
+                </div>
 
-                            <div className="mt-2 flex items-center gap-1.5 text-sm font-medium text-gray-600">
-                                <Building2 className="size-4 text-gray-400" />
-                                <span>
-                                    {vacancy.organization || 'Hiring Company'}
-                                </span>
-                            </div>
+                <hr className="my-6 border-gray-300" />
 
-                            <div className="mt-6">
-                                <h2 className="text-xs font-semibold tracking-wider text-gray-500 uppercase">
-                                    Job Description
-                                </h2>
-                                <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-gray-700">
-                                    {vacancy.description}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Criteria Card */}
-                        <div className="space-y-6 rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
-                            {/* Required Criteria */}
-                            <div>
-                                <h2 className="flex items-center gap-1.5 text-sm font-bold text-gray-900">
-                                    <CheckCircle className="size-4 text-blue-600" />
-                                    Required Criteria ({requiredCriteria.length}
-                                    )
-                                </h2>
-                                <p className="mt-0.5 text-xs text-gray-500">
-                                    Must-have skills for this vacancy:
-                                </p>
-
-                                <ul className="mt-3 space-y-2">
-                                    {requiredCriteria.map((criterion, i) => (
-                                        <li
-                                            key={i}
-                                            className="flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800"
-                                        >
-                                            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                                                Required
-                                            </span>
-                                            <span>{criterion.text}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-
-                            {/* Preferred Criteria */}
-                            {preferredCriteria.length > 0 && (
-                                <div className="border-t border-gray-100 pt-5">
-                                    <h2 className="flex items-center gap-1.5 text-sm font-bold text-gray-900">
-                                        <Sparkles className="size-4 text-yellow-600" />
-                                        Preferred Criteria (
-                                        {preferredCriteria.length})
-                                    </h2>
-                                    <p className="mt-0.5 text-xs text-gray-500">
-                                        Nice-to-have bonus skills:
-                                    </p>
-
-                                    <ul className="mt-3 space-y-2">
-                                        {preferredCriteria.map(
-                                            (criterion, i) => (
-                                                <li
-                                                    key={i}
-                                                    className="flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800"
-                                                >
-                                                    <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-[11px] font-semibold text-yellow-800">
-                                                        Preferred
-                                                    </span>
-                                                    <span>
-                                                        {criterion.text}
-                                                    </span>
-                                                </li>
-                                            ),
-                                        )}
-                                    </ul>
-                                </div>
-                            )}
-                        </div>
+                {/* Criteria Section */}
+                <div className="space-y-4">
+                    <div>
+                        <h2 className="text-base font-bold text-gray-900">
+                            Required Skills ({requiredCriteria.length})
+                        </h2>
+                        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-800">
+                            {requiredCriteria.map((criterion, i) => (
+                                <li key={i}>{criterion.text}</li>
+                            ))}
+                        </ul>
                     </div>
 
-                    {/* Right Column: Application Actions */}
-                    <div className="space-y-6">
-                        <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-xs">
+                    {preferredCriteria.length > 0 && (
+                        <div>
                             <h2 className="text-base font-bold text-gray-900">
-                                Next Steps
+                                Preferred Skills ({preferredCriteria.length})
                             </h2>
-                            <p className="mt-1 text-xs text-gray-600">
-                                Check the job criteria and get your CV ready.
-                            </p>
-
-                            <div className="mt-4 border-t border-gray-100 pt-4">
-                                {isGuest ? (
-                                    <div className="space-y-3">
-                                        <p className="text-xs text-gray-600">
-                                            Sign in with a candidate account to
-                                            upload your CV and prepare.
-                                        </p>
-                                        <Link
-                                            href="/login"
-                                            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
-                                        >
-                                            <LogIn className="size-4" /> Log in
-                                            as Candidate
-                                        </Link>
-                                        <Link
-                                            href="/register?type=candidate"
-                                            className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                                        >
-                                            <UserIcon className="size-4" />{' '}
-                                            Register as Candidate
-                                        </Link>
-                                    </div>
-                                ) : isEmployer ? (
-                                    <div className="rounded-md bg-gray-100 p-3 text-xs text-gray-700">
-                                        You are logged in as an{' '}
-                                        <strong>Employer</strong>.
-                                    </div>
-                                ) : (
-                                    <div className="space-y-3">
-                                        <p className="text-xs text-gray-600">
-                                            You are logged in as a{' '}
-                                            <strong>Candidate</strong>. Upload
-                                            or check your CV below.
-                                        </p>
-                                        <Link
-                                            href="/cv-upload"
-                                            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
-                                        >
-                                            <FileText className="size-4" />{' '}
-                                            Check / Upload My CV
-                                        </Link>
-                                    </div>
-                                )}
-                            </div>
+                            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-800">
+                                {preferredCriteria.map((criterion, i) => (
+                                    <li key={i}>{criterion.text}</li>
+                                ))}
+                            </ul>
                         </div>
+                    )}
+                </div>
 
-                        {/* Candidate Career Prep Reminder */}
-                        {!isEmployer && (
-                            <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-5">
-                                <h3 className="text-xs font-bold text-blue-900 uppercase">
-                                    Preparation Tip
-                                </h3>
-                                <p className="mt-1 text-xs text-blue-800">
-                                    Want to practice technical questions for
-                                    this role family before an interview?
-                                </p>
-                                <div className="mt-3">
-                                    <Link
-                                        href="/preparation"
-                                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 underline hover:text-blue-900"
-                                    >
-                                        Practice {vacancy.job_family ?? 'Role'}{' '}
-                                        Questions &rarr;
-                                    </Link>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                <hr className="my-6 border-gray-300" />
+
+                {/* Next Steps */}
+                <div className="space-y-3 text-sm">
+                    <h2 className="text-base font-bold text-gray-900">
+                        Next Steps
+                    </h2>
+
+                    {isGuest ? (
+                        <div className="flex flex-wrap gap-3">
+                            <Link
+                                href="/login"
+                                className="bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700"
+                            >
+                                Log in as Candidate
+                            </Link>
+                            <Link
+                                href="/register?type=candidate"
+                                className="border border-gray-400 bg-white px-3.5 py-1.5 text-sm text-gray-900 hover:bg-gray-100"
+                            >
+                                Register as Candidate
+                            </Link>
+                            <Link
+                                href="/preparation"
+                                className="self-center font-medium text-gray-900 underline"
+                            >
+                                Practice Questions &rarr;
+                            </Link>
+                        </div>
+                    ) : isEmployer ? (
+                        <p className="text-gray-700">
+                            Signed in as an <strong>Employer</strong>.
+                        </p>
+                    ) : (
+                        <div className="flex flex-wrap items-center gap-4">
+                            <Link
+                                href="/cv-upload"
+                                className="bg-gray-800 px-3.5 py-1.5 text-sm text-white hover:bg-gray-700"
+                            >
+                                Upload / Check My CV
+                            </Link>
+                            <Link
+                                href="/preparation"
+                                className="font-medium text-gray-900 underline hover:text-gray-700"
+                            >
+                                Practice {vacancy.job_family ?? 'Role'}{' '}
+                                Questions &rarr;
+                            </Link>
+                        </div>
+                    )}
                 </div>
             </div>
         </>

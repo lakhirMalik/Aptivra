@@ -1,15 +1,4 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    BookOpen,
-    Briefcase,
-    Building2,
-    FileText,
-    LayoutGrid,
-    LogOut,
-    Menu,
-    Settings,
-    X,
-} from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import type { BreadcrumbItem } from '@/types';
@@ -26,7 +15,6 @@ type SharedUser = {
 // Used automatically for logged-in pages (Dashboard, Workspace, CV Upload, Preparation, Settings)
 // and public browsing pages (/jobs) when a guest visits.
 export default function AppLayout({
-    breadcrumbs = [],
     children,
 }: {
     breadcrumbs?: BreadcrumbItem[];
@@ -36,7 +24,7 @@ export default function AppLayout({
     const user = page.props.auth.user ?? null;
     const currentUrl = page.url;
 
-    // Controls mobile sidebar menu open/close state
+    // Controls mobile navigation menu open/close state
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     // Determine whether the logged-in user is an Employer or Candidate
@@ -84,32 +72,26 @@ export default function AppLayout({
         };
     }, [isLoggedIn]);
 
-    // If the visitor is NOT logged in (guest browsing /jobs), show a simple public header
+    // If the visitor is NOT logged in (guest browsing /jobs), show the simple public dark navbar
     if (!user) {
         return (
-            <div className="flex min-h-screen flex-col bg-gray-50 font-sans text-gray-900">
-                <header className="border-b border-gray-200 bg-white">
-                    <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-                        <Link href="/" className="flex items-center gap-2">
+            <div className="flex min-h-screen flex-col bg-white font-sans text-gray-900">
+                <header className="bg-gray-800 text-white">
+                    <div className="mx-auto flex h-12 max-w-4xl items-center justify-between px-4">
+                        <Link href="/" className="hover:underline">
                             <AppLogo />
                         </Link>
 
-                        <nav className="flex items-center gap-3">
-                            <Link
-                                href="/jobs"
-                                className="rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                            >
-                                Browse Jobs
+                        <nav className="flex items-center gap-4 text-sm">
+                            <Link href="/jobs" className="hover:underline">
+                                Jobs
                             </Link>
-                            <Link
-                                href="/login"
-                                className="rounded-md border border-gray-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                            >
+                            <Link href="/login" className="hover:underline">
                                 Log in
                             </Link>
                             <Link
                                 href="/register?type=candidate"
-                                className="rounded-md bg-blue-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-blue-700"
+                                className="hover:underline"
                             >
                                 Register
                             </Link>
@@ -117,193 +99,139 @@ export default function AppLayout({
                     </div>
                 </header>
 
-                <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+                <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
                     {children}
                 </main>
             </div>
         );
     }
 
-    // Build sidebar navigation links separately for Employers vs Candidates
+    // Build top navigation links separately for Employers vs Candidates
     const navLinks = isEmployer
         ? [
-              { title: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
-              {
-                  title: 'Employer Workspace',
-                  href: '/workspace',
-                  icon: Building2,
-              },
+              { title: 'Dashboard', href: '/dashboard' },
+              { title: 'Workspace', href: '/workspace' },
           ]
         : [
-              { title: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
-              {
-                  title: 'My CV & Safety Scan',
-                  href: '/cv-upload',
-                  icon: FileText,
-              },
-              {
-                  title: 'Career Preparation',
-                  href: '/preparation',
-                  icon: BookOpen,
-              },
-              { title: 'Browse Jobs', href: '/jobs', icon: Briefcase },
+              { title: 'Dashboard', href: '/dashboard' },
+              { title: 'My CV', href: '/cv-upload' },
+              { title: 'Preparation', href: '/preparation' },
+              { title: 'Jobs', href: '/jobs' },
           ];
 
     return (
-        <div className="flex min-h-screen bg-gray-50 font-sans text-gray-900">
-            {/* Desktop Left Sidebar */}
-            <aside className="hidden w-64 shrink-0 flex-col border-r border-gray-200 bg-white md:flex">
-                <div className="flex h-16 items-center border-b border-gray-200 px-5">
-                    <Link href="/dashboard" className="flex items-center gap-2">
-                        <AppLogo />
-                    </Link>
-                </div>
+        <div className="flex min-h-screen flex-col bg-white font-sans text-gray-900">
+            {/* Solid Dark Student Top Navbar */}
+            <header className="bg-gray-800 text-white">
+                <div className="mx-auto flex h-12 max-w-4xl items-center justify-between gap-4 px-4">
+                    <div className="flex items-center gap-6">
+                        <Link href="/dashboard" className="shrink-0">
+                            <AppLogo />
+                        </Link>
 
-                {/* Role-specific Navigation Links */}
-                <nav className="flex-1 space-y-1 p-4">
-                    {navLinks.map((item) => {
-                        const Icon = item.icon;
-                        const isActive = currentUrl.startsWith(item.href);
+                        <nav className="hidden items-center gap-4 text-sm md:flex">
+                            {navLinks.map((item) => {
+                                const isActive = currentUrl.startsWith(
+                                    item.href,
+                                );
 
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium ${
-                                    isActive
-                                        ? 'bg-blue-50 text-blue-700'
-                                        : 'text-gray-700 hover:bg-gray-100'
-                                }`}
-                            >
-                                <Icon className="size-4 shrink-0" />
-                                <span>{item.title}</span>
-                            </Link>
-                        );
-                    })}
-                </nav>
-
-                {/* User Account Info, Settings & Logout */}
-                <div className="space-y-2 border-t border-gray-200 p-4">
-                    <div className="px-2 pb-1">
-                        <p className="truncate text-sm font-semibold text-gray-900">
-                            {user.name}
-                        </p>
-                        <p className="truncate text-xs text-gray-500">
-                            {user.email}
-                        </p>
-                        <span className="mt-1 inline-block rounded bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-700">
-                            {isEmployer ? 'Employer' : 'Candidate'}
-                        </span>
-                    </div>
-
-                    <Link
-                        href="/settings/profile"
-                        className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium ${
-                            currentUrl.startsWith('/settings')
-                                ? 'bg-blue-50 text-blue-700'
-                                : 'text-gray-700 hover:bg-gray-100'
-                        }`}
-                    >
-                        <Settings className="size-4 shrink-0" />
-                        <span>Settings</span>
-                    </Link>
-
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
-                    >
-                        <LogOut className="size-4 shrink-0" />
-                        <span>Log out</span>
-                    </Link>
-                </div>
-            </aside>
-
-            {/* Right Column: Top Bar + Page Content */}
-            <div className="flex min-w-0 flex-1 flex-col">
-                {/* Top Bar (Breadcrumbs + Mobile Menu Button) */}
-                <header className="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6">
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="rounded-md p-1.5 text-gray-600 hover:bg-gray-100 md:hidden"
-                            aria-label="Toggle navigation menu"
-                        >
-                            {mobileMenuOpen ? (
-                                <X className="size-5" />
-                            ) : (
-                                <Menu className="size-5" />
-                            )}
-                        </button>
-
-                        {/* Simple Breadcrumb Trail */}
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                            {breadcrumbs.map((crumb, index) => (
-                                <span
-                                    key={`${crumb.title}-${index}`}
-                                    className="flex items-center gap-2"
-                                >
-                                    {index > 0 && (
-                                        <span className="text-gray-400">/</span>
-                                    )}
+                                return (
                                     <Link
-                                        href={crumb.href}
+                                        key={item.href}
+                                        href={item.href}
                                         className={
-                                            index === breadcrumbs.length - 1
-                                                ? 'font-semibold text-gray-900'
-                                                : 'hover:text-blue-600'
+                                            isActive
+                                                ? 'font-semibold underline'
+                                                : 'text-gray-200 hover:text-white hover:underline'
                                         }
                                     >
-                                        {crumb.title}
+                                        {item.title}
                                     </Link>
-                                </span>
-                            ))}
-                        </div>
+                                );
+                            })}
+                        </nav>
                     </div>
-                </header>
 
-                {/* Mobile Dropdown Navigation (only visible on small screens when opened) */}
-                {mobileMenuOpen && (
-                    <div className="space-y-1 border-b border-gray-200 bg-white p-4 md:hidden">
-                        {navLinks.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-                                >
-                                    <Icon className="size-4" />
-                                    <span>{item.title}</span>
-                                </Link>
-                            );
-                        })}
+                    {/* Desktop Right Account Links */}
+                    <div className="hidden items-center gap-4 text-sm md:flex">
+                        <span className="text-gray-300">{user.name}</span>
                         <Link
                             href="/settings/profile"
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                            className={
+                                currentUrl.startsWith('/settings')
+                                    ? 'font-semibold underline'
+                                    : 'text-gray-200 hover:text-white hover:underline'
+                            }
                         >
-                            <Settings className="size-4" />
-                            <span>Settings</span>
+                            Settings
                         </Link>
                         <Link
                             href="/logout"
                             method="post"
                             as="button"
-                            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                            className="border border-gray-500 px-2.5 py-1 text-xs text-white hover:bg-gray-700"
                         >
-                            <LogOut className="size-4" />
-                            <span>Log out</span>
+                            Log out
                         </Link>
                     </div>
-                )}
 
-                {/* Main Page Content */}
-                <main className="flex-1 p-4 sm:p-6">{children}</main>
-            </div>
+                    {/* Mobile Menu Toggle Button */}
+                    <button
+                        type="button"
+                        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                        className="border border-gray-500 px-2.5 py-1 text-xs text-white hover:bg-gray-700 md:hidden"
+                        aria-label="Toggle navigation menu"
+                    >
+                        {mobileMenuOpen ? 'Close' : 'Menu'}
+                    </button>
+                </div>
+
+                {/* Mobile Vertical Link List */}
+                {mobileMenuOpen && (
+                    <div className="space-y-2 border-t border-gray-700 bg-gray-800 px-4 py-3 text-sm md:hidden">
+                        {navLinks.map((item) => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className={`block py-1 ${
+                                    currentUrl.startsWith(item.href)
+                                        ? 'font-semibold text-white underline'
+                                        : 'text-gray-200'
+                                }`}
+                            >
+                                {item.title}
+                            </Link>
+                        ))}
+                        <div className="border-t border-gray-700 pt-2">
+                            <p className="pb-1 text-xs text-gray-300">
+                                Signed in as {user.name} (
+                                {isEmployer ? 'Employer' : 'Candidate'})
+                            </p>
+                            <Link
+                                href="/settings/profile"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="block py-1 text-gray-200"
+                            >
+                                Settings
+                            </Link>
+                            <Link
+                                href="/logout"
+                                method="post"
+                                as="button"
+                                className="mt-1 block py-1 text-left text-red-300"
+                            >
+                                Log out
+                            </Link>
+                        </div>
+                    </div>
+                )}
+            </header>
+
+            {/* Main Page Content */}
+            <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
+                {children}
+            </main>
         </div>
     );
 }
